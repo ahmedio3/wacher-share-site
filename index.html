@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0a0c">
+<meta name="robots" content="noindex">
+<title>واتشر</title>
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --bg:#0a0a0c;
+    --card:rgba(28,28,32,.72);
+    --stroke:rgba(255,255,255,.09);
+    --text:#f5f5f7;
+    --muted:#9b9ba1;
+    --accent:#0a84ff;
+  }
+  html{-webkit-text-size-adjust:100%}
+  body{
+    min-height:100vh;
+    display:flex;align-items:center;justify-content:center;
+    padding:40px 20px calc(40px + env(safe-area-inset-bottom));
+    background:
+      radial-gradient(90% 60% at 50% 0%, #17171c 0%, #0a0a0c 62%) no-repeat;
+    color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',system-ui,'Helvetica Neue',Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    position:relative;overflow-x:hidden;
+  }
+  body::after{
+    content:"";position:fixed;inset:-20%;z-index:0;pointer-events:none;
+    background:radial-gradient(38% 30% at 50% 18%, rgba(10,132,255,.16), transparent 70%);
+    filter:blur(40px);
+  }
+  .card{
+    position:relative;z-index:1;width:100%;max-width:380px;
+    padding:34px 24px 28px;
+    border-radius:26px;
+    background:var(--card);
+    border:1px solid var(--stroke);
+    backdrop-filter:blur(28px) saturate(160%);
+    -webkit-backdrop-filter:blur(28px) saturate(160%);
+    box-shadow:0 30px 70px -30px rgba(0,0,0,.9), 0 1px 0 rgba(255,255,255,.05) inset;
+    text-align:center;
+    animation:in .45s cubic-bezier(.2,.8,.3,1) both;
+  }
+  @keyframes in{from{opacity:0;transform:translateY(8px) scale(.99)}to{opacity:1;transform:none}}
+  .icon{
+    width:76px;height:76px;margin:0 auto 22px;border-radius:20px;
+    display:flex;align-items:center;justify-content:center;
+    background:linear-gradient(160deg,#2a2a31,#141418);
+    border:1px solid rgba(255,255,255,.08);
+    box-shadow:0 12px 26px -14px rgba(0,0,0,.9), inset 0 1px 0 rgba(255,255,255,.07);
+  }
+  .icon svg{width:30px;height:30px;fill:#fff;opacity:.92;margin-inline-start:2px}
+  h1{
+    font-size:22px;line-height:1.4;font-weight:600;letter-spacing:-.01em;
+    word-break:break-word;
+  }
+  .sub{margin-top:8px;color:var(--muted);font-size:15px;line-height:1.6}
+  .btn{
+    display:flex;align-items:center;justify-content:center;
+    margin-top:26px;width:100%;height:54px;border-radius:16px;
+    background:var(--accent);color:#fff;text-decoration:none;
+    font-family:inherit;font-size:17px;font-weight:600;letter-spacing:-.01em;
+    border:0;cursor:pointer;
+    box-shadow:0 12px 24px -12px rgba(10,132,255,.75);
+    transition:transform .15s ease, opacity .15s ease, background .2s ease;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .btn:active{transform:scale(.985);opacity:.9}
+  .btn.install{
+    background:rgba(255,255,255,.1);
+    color:var(--text);
+    box-shadow:none;
+    border:1px solid var(--stroke);
+    font-size:15.5px;font-weight:500;
+  }
+  .btn.install:active{background:rgba(255,255,255,.16)}
+  .note{margin-top:16px;color:#6e6e75;font-size:12.5px;line-height:1.7}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main class="card">
+  <div class="icon" aria-hidden="true">
+    <svg viewBox="0 0 24 24"><path d="M8 5.14v13.72a1 1 0 0 0 1.54.84l10.3-6.86a1 1 0 0 0 0-1.68L9.54 4.3A1 1 0 0 0 8 5.14z"/></svg>
+  </div>
+  <h1 id="title">محتوى من واتشر</h1>
+  <p class="sub">شغّله في تطبيق واتشر بضغطة واحدة.</p>
+
+  <a id="openBtn" class="btn" href="#" rel="nofollow">افتح في التطبيق</a>
+
+  <p class="note">لو الرابط فتح في المتصفح، من زر القائمة اختر «فتح في التطبيق».</p>
+</main>
+
+<script>
+/* ===== APP IDENTITY — هوية التطبيق كلها في مكان واحد ===== */
+const APP_PACKAGE = 'com.aistudio.cinemios.fxtyr';   /* applicationId */
+const APP_SCHEME  = 'wacher';                        /* deep-link scheme */
+const INSTALL_URL = 'https://github.com/ahmedio3/wacher/releases';
+/* ========================================================= */
+
+(function () {
+  var params = new URLSearchParams(location.search);
+  var t = params.get('t');
+  var titleEl = document.getElementById('title');
+  if (t && t.trim()) {
+    titleEl.textContent = t.trim();
+    document.title = t.trim() + ' — واتشر';
+  }
+
+  // intent://<path?query>#Intent;scheme=<scheme>;package=<package>;end
+  var pathAndQuery = (location.pathname + location.search).replace(/^\/+/, '');
+  var intentUrl = 'intent://' + pathAndQuery +
+    '#Intent;scheme=' + APP_SCHEME + ';package=' + APP_PACKAGE + ';end';
+
+  var btn = document.getElementById('openBtn');
+  btn.href = intentUrl;
+
+  var switched = false;
+  function showInstall() {
+    if (switched) return;
+    switched = true;
+    btn.classList.add('install');
+    btn.textContent = 'التطبيق مش متسطب؟ نزّله من هنا';
+    btn.href = INSTALL_URL;
+    btn.removeAttribute('rel');
+    btn.setAttribute('target', '_blank');
+  }
+
+  btn.addEventListener('click', function () {
+    if (switched) return;            // the install link behaves like a normal link
+    setTimeout(function () {
+      // if the app took over, the document is hidden/blurred and we do nothing
+      if (document.visibilityState === 'visible' && document.hasFocus()) showInstall();
+    }, 1800);
+  });
+})();
+</script>
+</body>
+</html>

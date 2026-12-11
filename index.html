@@ -319,6 +319,24 @@ const INSTALL_URL = 'https://github.com/ahmedio3/wacher/releases/latest/download
   var AR_MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
                    'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
 
+  // The release time is an instant (UTC); show it in Cairo time so a release
+  // published just after midnight does not read as yesterday.
+  function cairoDate(dt) {
+    try {
+      var parts = new Intl.DateTimeFormat('en-GB', {
+        day: 'numeric', month: 'numeric', year: 'numeric', timeZone: 'Africa/Cairo'
+      }).formatToParts(dt);
+      var day = 0, month = 0, year = '';
+      for (var i = 0; i < parts.length; i++) {
+        if (parts[i].type === 'day') day = parseInt(parts[i].value, 10);
+        else if (parts[i].type === 'month') month = parseInt(parts[i].value, 10);
+        else if (parts[i].type === 'year') year = parts[i].value;
+      }
+      if (day && month && year) return day + ' ' + AR_MONTHS[month - 1] + ' ' + year;
+    } catch (e) { /* very old browser: fall through */ }
+    return dt.getUTCDate() + ' ' + AR_MONTHS[dt.getUTCMonth()] + ' ' + dt.getUTCFullYear();
+  }
+
   // "آخر إصدار: build-123 — 11 ديسمبر 2026", read from GitHub at request time so
   // it always names the release the install button downloads. If the lookup
   // fails the slot stays empty: no stale or wrong date is ever shown.
@@ -332,7 +350,7 @@ const INSTALL_URL = 'https://github.com/ahmedio3/wacher/releases/latest/download
         if (!d || !d.ok || !d.publishedAt) return;
         var dt = new Date(d.publishedAt);
         if (isNaN(dt.getTime())) return;
-        var date = dt.getUTCDate() + ' ' + AR_MONTHS[dt.getUTCMonth()] + ' ' + dt.getUTCFullYear();
+        var date = cairoDate(dt);
         releaseLine.textContent = 'آخر إصدار: ' + date;
         if (d.tag) {
           // The tag is Latin inside an Arabic line: isolate it so the bidi

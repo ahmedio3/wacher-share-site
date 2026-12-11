@@ -21,3 +21,5 @@ If the app does not open within ~1.8s of the tap, the button switches to an inst
 ## Deploys
 
 Every push to `main` deploys automatically to Vercel.
+
+Set `TMDB_API_KEY` in the Vercel project for production; the resolve function reads it from the environment.

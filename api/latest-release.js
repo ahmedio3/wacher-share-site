@@ -1,9 +1,10 @@
 // Latest published release of the app, so the install page can show which
-// build it is about to install. Fetched at request time (never hardcoded) and
-// cached briefly at the edge. On any failure the page just hides the line.
+// build it is about to install and point the button at the right APK.
+// Fetched at request time (never hardcoded) and cached briefly at the edge.
+// On any failure the page just hides the date line and keeps its fallback link.
 
 const REPO = 'ahmedio3/wacher';
-const ASSET = 'app-debug.apk'; // the file /releases/latest/download/app-debug.apk serves
+const BASE = 'https://github.com/' + REPO + '/releases/latest/download/';
 
 function json(res, status, body, seconds) {
   res.statusCode = status;
@@ -37,15 +38,18 @@ module.exports = async function handler(req, res) {
     return json(res, 200, { ok: false }, 60);
   }
 
-  // Only report a release that really carries the APK the install button asks for.
-  const hasAsset = Array.isArray(release.assets) && release.assets.some((a) => a && a.name === ASSET);
-  if (!hasAsset) return json(res, 200, { ok: false }, 60);
+  // Take whatever APK the release actually carries, so renaming the build
+  // output can never break the install link.
+  const assets = Array.isArray(release.assets) ? release.assets : [];
+  const apk = assets.find((a) => a && typeof a.name === 'string' && /\.apk$/i.test(a.name));
+  if (!apk) return json(res, 200, { ok: false }, 60);
 
   return json(res, 200, {
     ok: true,
     tag: release.tag_name || '',
     name: release.name || '',
     publishedAt: release.published_at,
-    asset: ASSET
+    asset: apk.name,
+    downloadUrl: BASE + encodeURIComponent(apk.name)
   }, 600);
 };

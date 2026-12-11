@@ -40,19 +40,29 @@ async function fromTmdb(type, id) {
   const date = data.release_date || data.first_air_date || '';
   const year = date ? String(date).slice(0, 4) : '';
   const poster = data.poster_path ? TMDB_IMG + data.poster_path : '';
-  return { source: 'tmdb', title, year, poster };
+  const out = { source: 'tmdb', title, year, poster };
+  // Series carry season/episode counts on the tv endpoint.
+  if (typeof data.number_of_seasons === 'number' && data.number_of_seasons > 0) {
+    out.seasons = data.number_of_seasons;
+    if (typeof data.number_of_episodes === 'number' && data.number_of_episodes > 0) {
+      out.episodes = data.number_of_episodes;
+    }
+  }
+  return out;
 }
 
 async function fromMovieBox(id) {
   const data = await get(MOVIEBOX + '/item_details?subject_id=' + encodeURIComponent(id));
   const item = data && (data.item || data);
   if (!item || !item.title) return null;
-  return {
+  const out = {
     source: 'moviebox',
     title: item.title || '',
     year: item.year ? String(item.year) : '',
     poster: item.poster || ''
   };
+  if (item.type === 'series' && item.seasons_count > 0) out.seasons = item.seasons_count;
+  return out;
 }
 
 module.exports = async function handler(req, res) {

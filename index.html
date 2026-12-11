@@ -229,13 +229,13 @@ const INSTALL_URL = 'https://github.com/ahmedio3/wacher/releases/latest/download
     posterImg.onerror = function () { showIcon(); };
     posterImg.src = src;
     posterImg.hidden = false;
-    playIcon.hidden = true;
+    playIcon.setAttribute('hidden', '');   // SVG has no .hidden property
   }
 
   function showIcon() {
     poster.classList.remove('loading');
     posterImg.hidden = true;
-    playIcon.hidden = false;
+    playIcon.removeAttribute('hidden');
   }
 
   // MovieBox ids are 19-digit subject ids; TMDB ids are short.

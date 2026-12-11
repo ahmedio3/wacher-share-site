@@ -201,7 +201,8 @@
 /* ===== APP IDENTITY — هوية التطبيق كلها في مكان واحد ===== */
 const APP_PACKAGE = 'com.aistudio.cinemios.fxtyr';   /* applicationId */
 const APP_SCHEME  = 'wacher';                        /* deep-link scheme */
-const INSTALL_URL = 'https://github.com/ahmedio3/wacher/releases/latest/download/app-debug.apk'; /* آخر إصدار */
+/* Fallback install link; the real one comes from /api/latest-release. */
+const INSTALL_URL = 'https://github.com/ahmedio3/wacher/releases/latest/download/app-debug.apk';
 /* ========================================================= */
 
 (function () {
@@ -310,11 +311,23 @@ const INSTALL_URL = 'https://github.com/ahmedio3/wacher/releases/latest/download
 
   // intent://<path?query>#Intent;scheme=<scheme>;package=<package>;end
   var pathAndQuery = (location.pathname + location.search).replace(/^\/+/, '');
-  var intentUrl = 'intent://' + pathAndQuery +
-    '#Intent;scheme=' + APP_SCHEME + ';package=' + APP_PACKAGE +
-    ';S.browser_fallback_url=' + encodeURIComponent(INSTALL_URL) + ';end';
+  // Filled from /api/latest-release, which reports the APK the release really
+  // carries; INSTALL_URL is only the fallback until that answers.
+  var installUrl = INSTALL_URL;
   var installLine = document.getElementById('installLine');
   var releaseLine = document.getElementById('releaseLine');
+  var installLink = document.getElementById('installLink');
+
+  function intentUrlFor(url) {
+    return 'intent://' + pathAndQuery +
+      '#Intent;scheme=' + APP_SCHEME + ';package=' + APP_PACKAGE +
+      ';S.browser_fallback_url=' + encodeURIComponent(url) + ';end';
+  }
+
+  function applyInstallUrl() {
+    installLink.href = installUrl;
+    btn.href = isInstallPage ? installUrl : intentUrlFor(installUrl);
+  }
 
   var AR_MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
                    'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
@@ -340,14 +353,20 @@ const INSTALL_URL = 'https://github.com/ahmedio3/wacher/releases/latest/download
   // "آخر إصدار: build-123 — 11 ديسمبر 2026", read from GitHub at request time so
   // it always names the release the install button downloads. If the lookup
   // fails the slot stays empty: no stale or wrong date is ever shown.
-  function showLatestRelease() {
-    releaseLine.hidden = false;
+  function loadLatestRelease() {
+    if (isInstallPage) releaseLine.hidden = false;
     var ctrl = new AbortController();
     var timer = setTimeout(function () { ctrl.abort(); }, 6000);
     fetch('/api/latest-release', { signal: ctrl.signal })
       .then(function (r) { return r.json(); })
       .then(function (d) {
-        if (!d || !d.ok || !d.publishedAt) return;
+        if (!d || !d.ok) return;
+        // Point every install action at the file this release actually ships.
+        if (d.downloadUrl) {
+          installUrl = d.downloadUrl;
+          applyInstallUrl();
+        }
+        if (!isInstallPage || !d.publishedAt) return;
         var dt = new Date(d.publishedAt);
         if (isNaN(dt.getTime())) return;
         var date = cairoDate(dt);
@@ -366,18 +385,19 @@ const INSTALL_URL = 'https://github.com/ahmedio3/wacher/releases/latest/download
       .catch(function () { /* stays empty: never a stale or wrong date */ })
       .then(function () { clearTimeout(timer); });
   }
-  document.getElementById('installLink').href = INSTALL_URL;
+  applyInstallUrl();
 
   if (isInstallPage) {
     // Nothing to open, so the button installs the latest release itself and
     // the install line is dropped: one install message, not two.
-    btn.href = INSTALL_URL;
+    btn.href = installUrl;
     btn.textContent = 'حمّل التطبيق';
     btn.setAttribute('download', '');
     installLine.hidden = true;
-    showLatestRelease();
+    loadLatestRelease();
   } else {
-    btn.href = intentUrl;
+    btn.href = intentUrlFor(installUrl);
+    loadLatestRelease();
 
     // If the app did not take over, point at the install line instead of
     // changing the button, so there is only one install message on the page.

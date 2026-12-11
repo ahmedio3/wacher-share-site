@@ -42,6 +42,8 @@
     --muted:#9b9ba1;
     --accent:#3B4A6B;      /* TMDB / default */
     --mb:#E3B86E;          /* MovieBox */
+    --sk:rgba(255,255,255,.08);
+    --sk-hi:rgba(255,255,255,.16);
   }
   html{-webkit-text-size-adjust:100%}
   body{
@@ -72,19 +74,17 @@
     animation:in .45s cubic-bezier(.2,.8,.3,1) both;
   }
   @keyframes in{from{opacity:0;transform:translateY(8px) scale(.99)}to{opacity:1;transform:none}}
-  .card.mb{border-color:rgba(227,184,110,.38)}
 
+  /* fixed slots: nothing moves once the data lands */
   .poster{
     position:relative;
-    width:112px;height:112px;margin:0 auto 22px;border-radius:22px;
+    width:118px;height:172px;margin:0 auto 22px;border-radius:16px;
     display:flex;align-items:center;justify-content:center;
     background:linear-gradient(160deg,#2a2a31,#141418);
     border:1px solid rgba(255,255,255,.08);
     box-shadow:0 12px 26px -14px rgba(0,0,0,.9), inset 0 1px 0 rgba(255,255,255,.07);
     overflow:hidden;
-    transition:width .2s ease,height .2s ease,border-radius .2s ease;
   }
-  .poster.has-img{width:118px;height:172px;border-radius:16px}
   .poster svg{width:30px;height:30px;fill:#fff;opacity:.92;margin-inline-start:2px}
   .poster img{width:100%;height:100%;object-fit:cover;display:block}
 
@@ -96,9 +96,37 @@
     color:var(--mb);
     font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;
   }
+  .card.mb{border-color:rgba(227,184,110,.38)}
+  .card.mb .btn{background:var(--mb);color:#151515}
 
-  h1{font-size:22px;line-height:1.4;font-weight:600;letter-spacing:-.01em;word-break:break-word}
-  .year{margin-top:6px;color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+  .slot{position:relative;display:flex;align-items:center;justify-content:center}
+  .title-slot{height:62px}
+  .meta-slot{height:20px;margin-top:6px}
+
+  h1{
+    font-size:22px;line-height:1.4;font-weight:600;letter-spacing:-.01em;
+    word-break:break-word;max-height:62px;overflow:hidden;
+    opacity:0;transition:opacity .28s ease;
+  }
+  .year{
+    color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums;
+    white-space:nowrap;opacity:0;transition:opacity .28s ease;
+  }
+  .slot.done h1,.slot.done .year{opacity:1}
+
+  .sk{
+    position:absolute;border-radius:8px;
+    background:linear-gradient(90deg,var(--sk) 25%,var(--sk-hi) 37%,var(--sk) 63%);
+    background-size:400% 100%;
+    animation:shimmer 1.4s ease-in-out infinite;
+    transition:opacity .28s ease;
+  }
+  @keyframes shimmer{0%{background-position:100% 0}100%{background-position:-100% 0}}
+  .sk-poster{inset:0;border-radius:15px}
+  .sk-title{width:72%;height:22px}
+  .sk-meta{width:46%;height:13px}
+  .poster:not(.loading) .sk-poster,
+  .slot.done .sk{opacity:0}
 
   .btn{
     display:flex;align-items:center;justify-content:center;
@@ -110,7 +138,7 @@
     -webkit-tap-highlight-color:transparent;
   }
   .btn:active{transform:scale(.985);opacity:.9}
-  .card.mb .btn{background:var(--mb);color:#151515}
+
   .install-line{margin-top:16px;font-size:13.5px;color:var(--muted);line-height:1.8;transition:color .2s ease}
   .install-line a{
     color:#7CA6FF;font-weight:600;
@@ -127,13 +155,20 @@
 </head>
 <body>
 <main class="card" id="card">
-  <div class="poster" id="poster" aria-hidden="true">
-    <svg id="playIcon" viewBox="0 0 24 24"><path d="M8 5.14v13.72a1 1 0 0 0 1.54.84l10.3-6.86a1 1 0 0 0 0-1.68L9.54 4.3A1 1 0 0 0 8 5.14z"/></svg>
+  <div class="poster loading" id="poster" aria-hidden="true">
+    <svg id="playIcon" viewBox="0 0 24 24" hidden><path d="M8 5.14v13.72a1 1 0 0 0 1.54.84l10.3-6.86a1 1 0 0 0 0-1.68L9.54 4.3A1 1 0 0 0 8 5.14z"/></svg>
     <img id="posterImg" alt="" hidden>
+    <span class="sk sk-poster" aria-hidden="true"></span>
   </div>
   <div class="badge" id="badge" hidden>MovieBox</div>
-  <h1 id="title" hidden></h1>
-  <p class="year" id="year" hidden></p>
+  <div class="slot title-slot" id="titleSlot">
+    <span class="sk sk-title" aria-hidden="true"></span>
+    <h1 id="title"></h1>
+  </div>
+  <div class="slot meta-slot" id="metaSlot">
+    <span class="sk sk-meta" aria-hidden="true"></span>
+    <p class="year" id="year"></p>
+  </div>
   <a id="openBtn" class="btn" href="#" rel="nofollow">Open in App</a>
   <p class="install-line" id="installLine"><span>لا تملك التطبيق؟</span><a id="installLink" href="https://github.com/ahmedio3/wacher/releases" target="_blank" rel="noopener">حمله من هنا</a></p>
 </main>
@@ -142,25 +177,26 @@
 /* ===== APP IDENTITY — هوية التطبيق كلها في مكان واحد ===== */
 const APP_PACKAGE = 'com.aistudio.cinemios.fxtyr';   /* applicationId */
 const APP_SCHEME  = 'wacher';                        /* deep-link scheme */
-const INSTALL_URL = 'https://github.com/ahmedio3/wacher/releases';
 /* ========================================================= */
 
 (function () {
-  var card    = document.getElementById('card');
-  var poster  = document.getElementById('poster');
+  var card      = document.getElementById('card');
+  var poster    = document.getElementById('poster');
   var posterImg = document.getElementById('posterImg');
   var playIcon  = document.getElementById('playIcon');
-  var badge   = document.getElementById('badge');
-  var titleEl = document.getElementById('title');
-  var yearEl  = document.getElementById('year');
-  var btn     = document.getElementById('openBtn');
+  var badge     = document.getElementById('badge');
+  var titleEl   = document.getElementById('title');
+  var titleSlot = document.getElementById('titleSlot');
+  var yearEl    = document.getElementById('year');
+  var metaSlot  = document.getElementById('metaSlot');
+  var btn       = document.getElementById('openBtn');
 
   var params = new URLSearchParams(location.search);
   var match  = location.pathname.match(/\/show\/(movie|tv)\/(\d+)/i);
   var type   = match ? match[1].toLowerCase() : 'movie';
   var id     = match ? match[2] : '';
 
-  // Arabic counts: 1 موسم واحد, 2 موسمان, 3-10 مواسم, 11+ موسمًا
+  // 1 موسم واحد, 2 موسمان, 3-10 مواسم, 11+ موسمًا
   function seasonsLabel(n) {
     if (n === 1) return 'موسم واحد';
     if (n === 2) return 'موسمان';
@@ -175,36 +211,34 @@ const INSTALL_URL = 'https://github.com/ahmedio3/wacher/releases';
     return n + ' حلقة';
   }
 
+  function setTitle(text) {
+    if (!text) return;
+    titleEl.textContent = text;
+    titleSlot.classList.add('done');
+    document.title = text + ' — Wacher';
+  }
+
   function setMeta(d) {
     var parts = [];
     if (d.year) parts.push(d.year);
     if (d.seasons > 0) parts.push(seasonsLabel(d.seasons));
     if (d.episodes > 0) parts.push(episodesLabel(d.episodes));
-    if (!parts.length) return;
-    yearEl.textContent = parts.join(' · ');
-    yearEl.hidden = false;
-  }
-
-  function setTitle(text) {
-    if (!text) return;
-    titleEl.textContent = text;
-    titleEl.hidden = false;
-    document.title = text + ' — Wacher';
+    if (parts.length) yearEl.textContent = parts.join(' · ');
+    metaSlot.classList.add('done');
   }
 
   function setPoster(src) {
-    if (!src) return;
-    // Show it straight away so a slow image still appears as it streams in;
-    // fall back to the play glyph only if it fails.
-    posterImg.onerror = function () {
-      posterImg.hidden = true;
-      poster.classList.remove('has-img');
-      playIcon.hidden = false;
-    };
-    poster.classList.add('has-img');
-    playIcon.hidden = true;
-    posterImg.hidden = false;
+    posterImg.onload = function () { poster.classList.remove('loading'); };
+    posterImg.onerror = function () { showIcon(); };
     posterImg.src = src;
+    posterImg.hidden = false;
+    playIcon.hidden = true;
+  }
+
+  function showIcon() {
+    poster.classList.remove('loading');
+    posterImg.hidden = true;
+    playIcon.hidden = false;
   }
 
   // MovieBox ids are 19-digit subject ids; TMDB ids are short.
@@ -222,13 +256,23 @@ const INSTALL_URL = 'https://github.com/ahmedio3/wacher/releases';
     fetch('/api/resolve?type=' + encodeURIComponent(type) + '&id=' + encodeURIComponent(id))
       .then(function (r) { return r.json(); })
       .then(function (d) {
-        if (!d || !d.ok) return;
-        if (d.title) setTitle(d.title);
-        if (d.poster) setPoster(d.poster);
-        setMeta(d);
-        if (d.source === 'moviebox') { card.classList.add('mb'); badge.hidden = false; }
+        if (d && d.ok) {
+          if (d.title) setTitle(d.title);
+          if (d.poster) setPoster(d.poster); else showIcon();
+          if (d.source === 'moviebox') { card.classList.add('mb'); badge.hidden = false; }
+        } else {
+          showIcon();
+        }
+        setMeta(d && d.ok ? d : {});
       })
-      .catch(function () { /* a failed lookup just leaves the card without a title */ });
+      .catch(function () {
+        // A failed lookup keeps the same card size: the slots just stay empty.
+        showIcon();
+        setMeta({});
+      });
+  } else {
+    showIcon();
+    setMeta({});
   }
 
   // intent://<path?query>#Intent;scheme=<scheme>;package=<package>;end

@@ -148,6 +148,22 @@
   .install-line a:active{background:rgba(124,166,255,.18)}
   .install-line.hint{color:#e2e2ea}
   .install-line.hint a{color:#AFC9FF;background:rgba(124,166,255,.18);box-shadow:0 0 0 1px rgba(124,166,255,.4) inset}
+
+  /* quieter secondary link: all releases, never competing with the install action */
+  .releases-line{
+    display:flex;align-items:center;justify-content:center;
+    height:20px;margin-top:8px;
+    font-size:12px;line-height:1;
+  }
+  .install-line[hidden] + .releases-line{margin-top:16px}
+  .releases-line a{
+    color:rgba(245,245,247,.45);
+    text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px;
+    padding:2px 6px;border-radius:6px;
+    transition:color .2s ease,background .2s ease;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .releases-line a:active{color:#cfcfd6;background:rgba(255,255,255,.08)}
   [hidden]{display:none!important}
 </style>
 </head>
@@ -168,6 +184,7 @@
   </div>
   <a id="openBtn" class="btn" href="#" rel="nofollow">Open in App</a>
   <p class="install-line" id="installLine"><span>لا تملك التطبيق؟</span><a id="installLink" href="https://github.com/ahmedio3/wacher/releases" target="_blank" rel="noopener">حمله من هنا</a></p>
+  <p class="releases-line"><a href="https://github.com/ahmedio3/wacher/releases" target="_blank" rel="noopener">عرض جميع الإصدارات</a></p>
 </main>
 
 <script>

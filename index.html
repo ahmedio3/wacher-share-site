@@ -289,12 +289,14 @@ const INSTALL_URL = 'https://github.com/ahmedio3/wacher/releases/latest/download
           if (d.source === 'moviebox') card.classList.add('mb');
         } else {
           showIcon();
+          titleSlot.classList.add('done');   // no title to show: settle the slot
         }
         setMeta(d && d.ok ? d : {});
       })
       .catch(function () {
         // A failed lookup keeps the same card size: the slots just stay empty.
         showIcon();
+        titleSlot.classList.add('done');
         setMeta({});
       });
   } else {

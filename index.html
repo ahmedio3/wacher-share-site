@@ -326,7 +326,16 @@ const INSTALL_URL = 'https://github.com/ahmedio3/wacher/releases/latest/download
         var dt = new Date(d.publishedAt);
         if (isNaN(dt.getTime())) return;
         var date = dt.getUTCDate() + ' ' + AR_MONTHS[dt.getUTCMonth()] + ' ' + dt.getUTCFullYear();
-        releaseLine.textContent = 'آخر إصدار: ' + (d.tag ? d.tag + ' — ' : '') + date;
+        releaseLine.textContent = 'آخر إصدار: ' + date;
+        if (d.tag) {
+          // The tag is Latin inside an Arabic line: isolate it so the bidi
+          // order stays readable.
+          releaseLine.appendChild(document.createTextNode(' · '));
+          var tagEl = document.createElement('span');
+          tagEl.setAttribute('dir', 'ltr');
+          tagEl.textContent = d.tag;
+          releaseLine.appendChild(tagEl);
+        }
       })
       .catch(function () { /* stays empty: never a stale or wrong date */ })
       .then(function () { clearTimeout(timer); });

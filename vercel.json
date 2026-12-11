@@ -1,5 +1,6 @@
 {
   "rewrites": [
+    { "source": "/show/:path*", "destination": "/api/show" },
     { "source": "/((?!api/|\\.well-known/).*)", "destination": "/index.html" }
   ]
 }

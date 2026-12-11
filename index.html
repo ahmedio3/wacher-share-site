@@ -317,7 +317,9 @@ const INSTALL_URL = 'https://github.com/ahmedio3/wacher/releases/latest/download
   // fails the slot stays empty: no stale or wrong date is ever shown.
   function showLatestRelease() {
     releaseLine.hidden = false;
-    fetch('/api/latest-release')
+    var ctrl = new AbortController();
+    var timer = setTimeout(function () { ctrl.abort(); }, 6000);
+    fetch('/api/latest-release', { signal: ctrl.signal })
       .then(function (r) { return r.json(); })
       .then(function (d) {
         if (!d || !d.ok || !d.publishedAt) return;
@@ -326,7 +328,8 @@ const INSTALL_URL = 'https://github.com/ahmedio3/wacher/releases/latest/download
         var date = dt.getUTCDate() + ' ' + AR_MONTHS[dt.getUTCMonth()] + ' ' + dt.getUTCFullYear();
         releaseLine.textContent = 'آخر إصدار: ' + (d.tag ? d.tag + ' — ' : '') + date;
       })
-      .catch(function () { /* stays empty */ });
+      .catch(function () { /* stays empty: never a stale or wrong date */ })
+      .then(function () { clearTimeout(timer); });
   }
   document.getElementById('installLink').href = INSTALL_URL;
 

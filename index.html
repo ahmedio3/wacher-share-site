@@ -137,11 +137,16 @@ const INSTALL_URL = 'https://github.com/ahmedio3/wacher/releases';
 
   function setPoster(src) {
     if (!src) return;
-    posterImg.onload = function () {
-      poster.classList.add('has-img');
-      playIcon.hidden = true;
-      posterImg.hidden = false;
+    // Show it straight away so a slow image still appears as it streams in;
+    // fall back to the play glyph only if it fails.
+    posterImg.onerror = function () {
+      posterImg.hidden = true;
+      poster.classList.remove('has-img');
+      playIcon.hidden = false;
     };
+    poster.classList.add('has-img');
+    playIcon.hidden = true;
+    posterImg.hidden = false;
     posterImg.src = src;
   }
 

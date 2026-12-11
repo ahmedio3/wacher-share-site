@@ -155,7 +155,14 @@
     height:20px;margin-top:8px;
     font-size:12px;line-height:1;
   }
-  .install-line[hidden] + .releases-line{margin-top:16px}
+  /* reserved slot: shows which build the install button will fetch */
+  .release-line{
+    display:flex;align-items:center;justify-content:center;
+    height:18px;margin-top:12px;
+    font-size:12px;line-height:1;color:var(--muted);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    font-variant-numeric:tabular-nums;
+  }
   .releases-line a{
     color:rgba(245,245,247,.45);
     text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px;
@@ -183,6 +190,7 @@
     <p class="year" id="year"></p>
   </div>
   <a id="openBtn" class="btn" href="#" rel="nofollow">Open in App</a>
+  <p class="release-line" id="releaseLine" hidden></p>
   <p class="install-line" id="installLine"><span>لا تملك التطبيق؟</span><a id="installLink" href="https://github.com/ahmedio3/wacher/releases" target="_blank" rel="noopener">حمله من هنا</a></p>
   <p class="releases-line"><a href="https://github.com/ahmedio3/wacher/releases" target="_blank" rel="noopener">عرض جميع الإصدارات</a></p>
 </main>
@@ -299,6 +307,27 @@ const INSTALL_URL = 'https://github.com/ahmedio3/wacher/releases/latest/download
   var intentUrl = 'intent://' + pathAndQuery +
     '#Intent;scheme=' + APP_SCHEME + ';package=' + APP_PACKAGE + ';end';
   var installLine = document.getElementById('installLine');
+  var releaseLine = document.getElementById('releaseLine');
+
+  var AR_MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
+                   'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+
+  // "آخر إصدار: build-123 — 11 ديسمبر 2026", read from GitHub at request time so
+  // it always names the release the install button downloads. If the lookup
+  // fails the slot stays empty: no stale or wrong date is ever shown.
+  function showLatestRelease() {
+    releaseLine.hidden = false;
+    fetch('/api/latest-release')
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (!d || !d.ok || !d.publishedAt) return;
+        var dt = new Date(d.publishedAt);
+        if (isNaN(dt.getTime())) return;
+        var date = dt.getUTCDate() + ' ' + AR_MONTHS[dt.getUTCMonth()] + ' ' + dt.getUTCFullYear();
+        releaseLine.textContent = 'آخر إصدار: ' + (d.tag ? d.tag + ' — ' : '') + date;
+      })
+      .catch(function () { /* stays empty */ });
+  }
   document.getElementById('installLink').href = INSTALL_URL;
 
   if (isInstallPage) {
@@ -308,6 +337,7 @@ const INSTALL_URL = 'https://github.com/ahmedio3/wacher/releases/latest/download
     btn.textContent = 'حمّل التطبيق';
     btn.setAttribute('download', '');
     installLine.hidden = true;
+    showLatestRelease();
   } else {
     btn.href = intentUrl;
 

@@ -31,7 +31,10 @@ async function get(url) {
 async function fromTmdb(type, id) {
   const key = process.env.TMDB_API_KEY;
   if (!key) return null;
-  const data = await get(TMDB + '/' + type + '/' + id + '?api_key=' + encodeURIComponent(key) + '&language=en-US');
+  const query = '?api_key=' + encodeURIComponent(key) + '&language=en-US';
+  // A share link can carry the wrong kind (a series linked as /movie/), so try the other one too.
+  const data = (await get(TMDB + '/' + type + '/' + id + query)) ||
+               (await get(TMDB + '/' + (type === 'movie' ? 'tv' : 'movie') + '/' + id + query));
   if (!data) return null;
   const title = data.title || data.name || '';
   const date = data.release_date || data.first_air_date || '';

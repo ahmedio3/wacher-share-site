@@ -63,6 +63,7 @@
   }
   .card{
     position:relative;z-index:1;width:100%;max-width:380px;
+    height:446px;display:flex;flex-direction:column;
     padding:34px 24px 28px;
     border-radius:26px;
     background:var(--card);
@@ -75,10 +76,15 @@
   }
   @keyframes in{from{opacity:0;transform:translateY(8px) scale(.99)}to{opacity:1;transform:none}}
 
-  /* fixed slots: nothing moves once the data lands */
+  /* fixed card: the poster/title/meta block is centred, so a one-line title
+     leaves air above and below instead of opening a gap between title and meta */
+  .hero{
+    flex:1 1 auto;min-height:0;width:100%;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+  }
   .poster{
-    position:relative;
-    width:118px;height:172px;margin:0 auto 12px;border-radius:16px;
+    position:relative;flex:0 0 auto;
+    width:118px;height:172px;margin:0 0 12px;border-radius:16px;
     display:flex;align-items:center;justify-content:center;
     background:linear-gradient(160deg,#2a2a31,#141418);
     border:1px solid rgba(255,255,255,.08);
@@ -91,9 +97,9 @@
   .card.mb{border-color:rgba(227,184,110,.38)}
   .card.mb .btn{background:var(--mb);color:#151515}
 
-  .slot{position:relative;display:flex;align-items:center;justify-content:center}
-  .title-slot{height:56px}
-  .meta-slot{height:20px;margin-top:2px}
+  .slot{position:relative;width:100%;display:flex;align-items:center;justify-content:center}
+  .title-slot{min-height:28px}
+  .meta-slot{height:20px;margin-top:4px}
 
   h1{
     font-size:22px;line-height:1.28;font-weight:600;letter-spacing:-.01em;
@@ -153,6 +159,7 @@
 </head>
 <body>
 <main class="card" id="card">
+  <div class="hero">
   <div class="poster loading" id="poster" aria-hidden="true">
     <svg id="playIcon" viewBox="0 0 24 24" hidden><path d="M8 5.14v13.72a1 1 0 0 0 1.54.84l10.3-6.86a1 1 0 0 0 0-1.68L9.54 4.3A1 1 0 0 0 8 5.14z"/></svg>
     <img id="posterImg" alt="" hidden>
@@ -165,6 +172,7 @@
   <div class="slot meta-slot" id="metaSlot">
     <span class="sk sk-meta" aria-hidden="true"></span>
     <p class="year" id="year"></p>
+  </div>
   </div>
   <a id="openBtn" class="btn" href="#" rel="nofollow">Open in App</a>
   <p class="install-line" id="installLine"><span>لا تملك التطبيق؟</span><a id="installLink" href="https://github.com/ahmedio3/wacher/releases" target="_blank" rel="noopener">حمله من هنا</a></p>

@@ -1,0 +1,70 @@
+// Resolves a share id to a display name + poster.
+// TMDB ids are short numbers; MovieBox ids are 19-digit subject ids.
+// Runs server-side so the TMDB key never reaches the browser and because
+// the MovieBox API sends no CORS headers.
+
+const TMDB = 'https://api.themoviedb.org/3';
+const TMDB_IMG = 'https://image.tmdb.org/t/p/w500';
+const MOVIEBOX = 'https://moviebox-fastapi.vercel.app';
+
+function json(res, status, body, seconds) {
+  res.statusCode = status;
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.setHeader('Cache-Control', 'public, s-maxage=' + (seconds || 60) + ', stale-while-revalidate=86400');
+  res.end(JSON.stringify(body));
+}
+
+async function get(url) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 4500);
+  try {
+    const r = await fetch(url, { signal: ctrl.signal, headers: { accept: 'application/json' } });
+    if (!r.ok) return null;
+    return await r.json();
+  } catch (e) {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function fromTmdb(type, id) {
+  const key = process.env.TMDB_API_KEY;
+  if (!key) return null;
+  const data = await get(TMDB + '/' + type + '/' + id + '?api_key=' + encodeURIComponent(key) + '&language=en-US');
+  if (!data) return null;
+  const title = data.title || data.name || '';
+  const date = data.release_date || data.first_air_date || '';
+  const year = date ? String(date).slice(0, 4) : '';
+  const poster = data.poster_path ? TMDB_IMG + data.poster_path : '';
+  return { source: 'tmdb', title, year, poster };
+}
+
+async function fromMovieBox(id) {
+  const data = await get(MOVIEBOX + '/item_details?subject_id=' + encodeURIComponent(id));
+  const item = data && (data.item || data);
+  if (!item || !item.title) return null;
+  return {
+    source: 'moviebox',
+    title: item.title || '',
+    year: item.year ? String(item.year) : '',
+    poster: item.poster || ''
+  };
+}
+
+module.exports = async function handler(req, res) {
+  const url = new URL(req.url, 'http://localhost');
+  const type = url.searchParams.get('type') === 'tv' ? 'tv' : 'movie';
+  const id = (url.searchParams.get('id') || '').trim();
+
+  if (!/^\d{1,20}$/.test(id)) return json(res, 200, { ok: false }, 60);
+
+  const isMovieBox = id.length >= 15;
+  const result = isMovieBox ? await fromMovieBox(id) : await fromTmdb(type, id);
+
+  if (!result || !result.title) {
+    // A failed lookup is not an error for the page: it shows the card without a title.
+    return json(res, 200, { ok: false, source: isMovieBox ? 'moviebox' : 'tmdb' }, 300);
+  }
+  return json(res, 200, Object.assign({ ok: true }, result), 86400);
+};

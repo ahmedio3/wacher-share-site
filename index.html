@@ -236,10 +236,12 @@ const INSTALL_URL = 'https://github.com/ahmedio3/wacher/releases/latest/download
   }
 
   function setTitle(text) {
-    if (!text) return;
-    titleEl.textContent = text;
+    if (text) {
+      titleEl.textContent = text;
+      document.title = text + ' — Wacher';
+    }
+    // Always settle the slot: a failed lookup must not leave the skeleton up.
     titleSlot.classList.add('done');
-    document.title = text + ' — Wacher';
   }
 
   function setMeta(d) {
@@ -307,7 +309,8 @@ const INSTALL_URL = 'https://github.com/ahmedio3/wacher/releases/latest/download
   // intent://<path?query>#Intent;scheme=<scheme>;package=<package>;end
   var pathAndQuery = (location.pathname + location.search).replace(/^\/+/, '');
   var intentUrl = 'intent://' + pathAndQuery +
-    '#Intent;scheme=' + APP_SCHEME + ';package=' + APP_PACKAGE + ';end';
+    '#Intent;scheme=' + APP_SCHEME + ';package=' + APP_PACKAGE +
+    ';S.browser_fallback_url=' + encodeURIComponent(INSTALL_URL) + ';end';
   var installLine = document.getElementById('installLine');
   var releaseLine = document.getElementById('releaseLine');
 

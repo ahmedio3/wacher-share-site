@@ -139,7 +139,13 @@
   }
   .btn:active{transform:scale(.985);opacity:.9}
 
-  .install-line{margin-top:16px;font-size:13.5px;color:var(--muted);line-height:1.8;transition:color .2s ease}
+  .install-line{
+    display:flex;align-items:center;justify-content:center;
+    height:26px;margin-top:16px;
+    font-size:13.5px;line-height:1;color:var(--muted);
+    transition:color .2s ease;
+  }
+  .install-line > span{margin-inline-end:3px}
   .install-line a{
     color:#7CA6FF;font-weight:600;
     text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px;

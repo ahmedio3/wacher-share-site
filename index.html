@@ -14,15 +14,15 @@
     --stroke:rgba(255,255,255,.09);
     --text:#f5f5f7;
     --muted:#9b9ba1;
-    --accent:#3B4A6B;
+    --accent:#3B4A6B;      /* TMDB / default */
+    --mb:#E3B86E;          /* MovieBox */
   }
   html{-webkit-text-size-adjust:100%}
   body{
     min-height:100vh;
     display:flex;align-items:center;justify-content:center;
     padding:40px 20px calc(40px + env(safe-area-inset-bottom));
-    background:
-      radial-gradient(90% 60% at 50% 0%, #17171c 0%, #0a0a0c 62%) no-repeat;
+    background:radial-gradient(90% 60% at 50% 0%, #17171c 0%, #0a0a0c 62%) no-repeat;
     color:var(--text);
     font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',system-ui,'Helvetica Neue',Arial,sans-serif;
     -webkit-font-smoothing:antialiased;
@@ -46,18 +46,34 @@
     animation:in .45s cubic-bezier(.2,.8,.3,1) both;
   }
   @keyframes in{from{opacity:0;transform:translateY(8px) scale(.99)}to{opacity:1;transform:none}}
-  .icon{
-    width:76px;height:76px;margin:0 auto 22px;border-radius:20px;
+  .card.mb{border-color:rgba(227,184,110,.38)}
+
+  .poster{
+    position:relative;
+    width:112px;height:112px;margin:0 auto 22px;border-radius:22px;
     display:flex;align-items:center;justify-content:center;
     background:linear-gradient(160deg,#2a2a31,#141418);
     border:1px solid rgba(255,255,255,.08);
     box-shadow:0 12px 26px -14px rgba(0,0,0,.9), inset 0 1px 0 rgba(255,255,255,.07);
+    overflow:hidden;
+    transition:width .2s ease,height .2s ease,border-radius .2s ease;
   }
-  .icon svg{width:30px;height:30px;fill:#fff;opacity:.92;margin-inline-start:2px}
-  h1{
-    font-size:22px;line-height:1.4;font-weight:600;letter-spacing:-.01em;
-    word-break:break-word;
+  .poster.has-img{width:118px;height:172px;border-radius:16px}
+  .poster svg{width:30px;height:30px;fill:#fff;opacity:.92;margin-inline-start:2px}
+  .poster img{width:100%;height:100%;object-fit:cover;display:block}
+
+  .badge{
+    display:inline-block;margin-bottom:10px;
+    padding:3px 10px;border-radius:999px;
+    background:rgba(227,184,110,.14);
+    border:1px solid rgba(227,184,110,.45);
+    color:var(--mb);
+    font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;
   }
+
+  h1{font-size:22px;line-height:1.4;font-weight:600;letter-spacing:-.01em;word-break:break-word}
+  .year{margin-top:6px;color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+
   .btn{
     display:flex;align-items:center;justify-content:center;
     margin-top:26px;width:100%;height:54px;border-radius:16px;
@@ -68,10 +84,9 @@
     -webkit-tap-highlight-color:transparent;
   }
   .btn:active{transform:scale(.985);opacity:.9}
+  .card.mb .btn{background:var(--mb);color:#151515}
   .btn.install{
-    background:rgba(255,255,255,.1);
-    color:var(--text);
-    box-shadow:none;
+    background:rgba(255,255,255,.1);color:var(--text);
     border:1px solid var(--stroke);
     font-size:15.5px;font-weight:500;
   }
@@ -80,14 +95,15 @@
 </style>
 </head>
 <body>
-<main class="card">
-  <div class="icon" aria-hidden="true">
-    <svg viewBox="0 0 24 24"><path d="M8 5.14v13.72a1 1 0 0 0 1.54.84l10.3-6.86a1 1 0 0 0 0-1.68L9.54 4.3A1 1 0 0 0 8 5.14z"/></svg>
+<main class="card" id="card">
+  <div class="poster" id="poster" aria-hidden="true">
+    <svg id="playIcon" viewBox="0 0 24 24"><path d="M8 5.14v13.72a1 1 0 0 0 1.54.84l10.3-6.86a1 1 0 0 0 0-1.68L9.54 4.3A1 1 0 0 0 8 5.14z"/></svg>
+    <img id="posterImg" alt="" hidden>
   </div>
-  <h1 id="title">محتوى من واتشر</h1>
-
+  <div class="badge" id="badge" hidden>MovieBox</div>
+  <h1 id="title" hidden></h1>
+  <p class="year" id="year" hidden></p>
   <a id="openBtn" class="btn" href="#" rel="nofollow">Open in App</a>
-
 </main>
 
 <script>
@@ -98,20 +114,65 @@ const INSTALL_URL = 'https://github.com/ahmedio3/wacher/releases';
 /* ========================================================= */
 
 (function () {
-  var params = new URLSearchParams(location.search);
-  var t = params.get('t');
+  var card    = document.getElementById('card');
+  var poster  = document.getElementById('poster');
+  var posterImg = document.getElementById('posterImg');
+  var playIcon  = document.getElementById('playIcon');
+  var badge   = document.getElementById('badge');
   var titleEl = document.getElementById('title');
-  if (t && t.trim()) {
-    titleEl.textContent = t.trim();
-    document.title = t.trim() + ' — واتشر';
+  var yearEl  = document.getElementById('year');
+  var btn     = document.getElementById('openBtn');
+
+  var params = new URLSearchParams(location.search);
+  var match  = location.pathname.match(/\/show\/(movie|tv)\/(\d+)/i);
+  var type   = match ? match[1].toLowerCase() : 'movie';
+  var id     = match ? match[2] : '';
+
+  function setTitle(text) {
+    if (!text) return;
+    titleEl.textContent = text;
+    titleEl.hidden = false;
+    document.title = text + ' — Wacher';
+  }
+
+  function setPoster(src) {
+    if (!src) return;
+    posterImg.onload = function () {
+      poster.classList.add('has-img');
+      playIcon.hidden = true;
+      posterImg.hidden = false;
+    };
+    posterImg.src = src;
+  }
+
+  // MovieBox ids are 19-digit subject ids; TMDB ids are short.
+  var isMovieBox = id.length >= 15;
+  if (isMovieBox) {
+    card.classList.add('mb');
+    badge.hidden = false;
+  }
+
+  // Old links still carry the title in ?t=
+  var legacyTitle = params.get('t');
+  if (legacyTitle && legacyTitle.trim()) setTitle(legacyTitle.trim());
+
+  if (id) {
+    fetch('/api/resolve?type=' + encodeURIComponent(type) + '&id=' + encodeURIComponent(id))
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (!d || !d.ok) return;
+        if (d.title) setTitle(d.title);
+        if (d.poster) setPoster(d.poster);
+        if (d.year) { yearEl.textContent = d.year; yearEl.hidden = false; }
+        if (d.source === 'moviebox') { card.classList.add('mb'); badge.hidden = false; }
+      })
+      .catch(function () { /* a failed lookup just leaves the card without a title */ });
   }
 
   // intent://<path?query>#Intent;scheme=<scheme>;package=<package>;end
   var pathAndQuery = (location.pathname + location.search).replace(/^\/+/, '');
   var intentUrl = 'intent://' + pathAndQuery +
     '#Intent;scheme=' + APP_SCHEME + ';package=' + APP_PACKAGE + ';end';
-
-  var btn = document.getElementById('openBtn');
   btn.href = intentUrl;
 
   var switched = false;
@@ -126,9 +187,8 @@ const INSTALL_URL = 'https://github.com/ahmedio3/wacher/releases';
   }
 
   btn.addEventListener('click', function () {
-    if (switched) return;            // the install link behaves like a normal link
+    if (switched) return;
     setTimeout(function () {
-      // if the app took over, the document is hidden/blurred and we do nothing
       if (document.visibilityState === 'visible' && document.hasFocus()) showInstall();
     }, 1800);
   });

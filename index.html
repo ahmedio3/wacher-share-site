@@ -163,6 +163,8 @@
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
     font-variant-numeric:tabular-nums;
   }
+  /* very narrow phones: keep the date, drop the build tag */
+  @media (max-width:360px){ .release-line .rl-tag{display:none} }
   .releases-line a{
     color:rgba(245,245,247,.45);
     text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px;
@@ -332,6 +334,7 @@ const INSTALL_URL = 'https://github.com/ahmedio3/wacher/releases/latest/download
           // order stays readable.
           releaseLine.appendChild(document.createTextNode(' · '));
           var tagEl = document.createElement('span');
+          tagEl.className = 'rl-tag';
           tagEl.setAttribute('dir', 'ltr');
           tagEl.textContent = d.tag;
           releaseLine.appendChild(tagEl);

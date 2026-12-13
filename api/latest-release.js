@@ -50,6 +50,7 @@ module.exports = async function handler(req, res) {
     name: release.name || '',
     publishedAt: release.published_at,
     asset: apk.name,
+    sizeBytes: Number(apk.size) || 0,
     downloadUrl: BASE + encodeURIComponent(apk.name)
   }, 600);
 };

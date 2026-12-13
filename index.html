@@ -180,7 +180,8 @@
     font-variant-numeric:tabular-nums;
   }
   /* very narrow phones: keep the date, drop the build tag */
-  @media (max-width:360px){ .release-line .rl-tag{display:none} }
+  .release-line .rl-sep{margin:0 5px}
+  @media (max-width:360px){ .release-line .rl-tag,.release-line .rl-sep{display:none} }
   .releases-line a{
     color:rgba(245,245,247,.45);
     text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px;
@@ -390,7 +391,13 @@ const INSTALL_URL = 'https://github.com/ahmedio3/wacher/releases/latest/download
         if (d.tag) {
           // The tag is Latin inside an Arabic line: isolate it so the bidi
           // order stays readable.
-          releaseLine.appendChild(document.createTextNode(' · '));
+          // The separator rides with the tag so both disappear together on
+          // narrow screens; it is its own node because the tag is LTR-isolated.
+          var sepEl = document.createElement('span');
+          sepEl.className = 'rl-sep';
+          sepEl.setAttribute('aria-hidden', 'true');
+          sepEl.textContent = '·';
+          releaseLine.appendChild(sepEl);
           var tagEl = document.createElement('span');
           tagEl.className = 'rl-tag';
           tagEl.setAttribute('dir', 'ltr');

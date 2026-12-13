@@ -66,7 +66,7 @@ async function gh(token, path, init) {
   return { ok: r.ok, status: r.status, data };
 }
 
-function issueBody(c, fp) {
+function issueBody(c, fp, keyless) {
   return [
     '<!-- ' + FP_MARK + ' ' + fp + ' -->',
     '### تفاصيل الكراش',
@@ -78,6 +78,7 @@ function issueBody(c, fp) {
     '| أندرويد | ' + oneLine(c.android, 60) + ' |',
     '| الوقت | ' + oneLine(c.timestamp, 60) + ' |',
     '| الخيط | ' + oneLine(c.thread, 120) + ' |',
+    keyless ? '| المفتاح | بدون مفتاح (وضع تحذير) |' : '| المفتاح | مطابق |',
     '',
     '**الرسالة**',
     '```',
@@ -96,7 +97,7 @@ function issueBody(c, fp) {
   ].join('\n');
 }
 
-function repeatBody(c, n) {
+function repeatBody(c, n, keyless) {
   return [
     REPEAT_MARK,
     'تكرار جديد (# ' + n + ') — ' + oneLine(c.timestamp, 60),
@@ -106,6 +107,7 @@ function repeatBody(c, n) {
     '| الإصدار | ' + oneLine(c.appVersion, 40) + ' (' + oneLine(c.versionCode, 20) + ') |',
     '| الجهاز | ' + oneLine(c.device, 120) + ' |',
     '| أندرويد | ' + oneLine(c.android, 60) + ' |',
+    keyless ? '| المفتاح | بدون مفتاح (وضع تحذير) |' : '| المفتاح | مطابق |',
     '',
     '```',
     str(String(c.stack || '').split('\n').slice(0, 12).join('\n'), 3000) || '(فاضي)',
@@ -124,16 +126,19 @@ module.exports = async function handler(req, res) {
   }
   if (req.method !== 'POST') return send(res, 405, { ok: false, error: 'method_not_allowed' });
 
-  // Shared key: the app sends it, so the public URL cannot be used to open
-  // issues by anyone who happens to find it.
-  const expectedKey = process.env.CRASH_KEY;
-  if (!expectedKey) return send(res, 500, { ok: false, error: 'not_configured' });
+  // Shared key: the app sends it in X-Crash-Key.
+  // While installed builds still post without it, a missing or wrong key is
+  // accepted and recorded on the issue. Set CRASH_KEY_ENFORCE=1 to reject
+  // those requests with 401 once a build that sends the key is out.
+  const expectedKey = process.env.CRASH_KEY || '';
   const givenKey = req.headers['x-crash-key'];
   const givenBuf = Buffer.from(typeof givenKey === 'string' ? givenKey : '');
   const expectedBuf = Buffer.from(expectedKey);
-  if (givenBuf.length !== expectedBuf.length || !crypto.timingSafeEqual(givenBuf, expectedBuf)) {
-    return send(res, 401, { ok: false, error: 'unauthorized' });
-  }
+  const keyOk = expectedKey.length > 0 && givenBuf.length === expectedBuf.length &&
+    crypto.timingSafeEqual(givenBuf, expectedBuf);
+  const enforce = process.env.CRASH_KEY_ENFORCE === '1';
+  if (enforce && !keyOk) return send(res, 401, { ok: false, error: 'unauthorized' });
+  const keyless = !keyOk;
 
   const token = process.env.GH_CRASH_TOKEN || process.env.GITHUB_TOKEN;
   if (!token) return send(res, 500, { ok: false, error: 'not_configured' });
@@ -194,7 +199,7 @@ module.exports = async function handler(req, res) {
     }
     const posted = await gh(token, '/repos/' + REPO + '/issues/' + issue.number + '/comments', {
       method: 'POST',
-      body: JSON.stringify({ body: repeatBody(crash, n) })
+      body: JSON.stringify({ body: repeatBody(crash, n, keyless) })
     });
     if (!posted.ok) return send(res, 502, { ok: false, error: 'github_comment_failed', status: posted.status });
     return send(res, 200, {
@@ -202,14 +207,15 @@ module.exports = async function handler(req, res) {
       created: false,
       issue: issue.number,
       url: issue.html_url,
-      repeat: n
+      repeat: n,
+      keyless: keyless
     });
   }
 
   const title = ('[crash] ' + oneLine(crash.exception, 90) + ' — ' + oneLine(crash.message, 90)).trim();
   const created = await gh(token, '/repos/' + REPO + '/issues', {
     method: 'POST',
-    body: JSON.stringify({ title: title.slice(0, 200), body: issueBody(crash, fp) })
+    body: JSON.stringify({ title: title.slice(0, 200), body: issueBody(crash, fp, keyless) })
   });
 
   if (!created.ok || !created.data || !created.data.number) {
@@ -219,6 +225,7 @@ module.exports = async function handler(req, res) {
     ok: true,
     created: true,
     issue: created.data.number,
-    url: created.data.html_url
+    url: created.data.html_url,
+    keyless: keyless
   });
 };

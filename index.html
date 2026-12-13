@@ -106,8 +106,11 @@
 
   /* install page: the meta slot is empty there, so drop it and keep the
      title-to-button rhythm like the rest of the page */
-  .card.install-page .poster{width:112px;height:112px;border-radius:0;background:transparent;border:0;box-shadow:none;margin-bottom:14px}
-  .card.install-page .poster .app-icon{display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 12px 22px rgba(0,0,0,.55))}
+  /* the poster box clips its own contents; on the install page the icon must
+     be free to paint its soft shadow outside the box, or the clip turns that
+     shadow into a hard-edged square */
+  .card.install-page .poster{width:112px;height:112px;border-radius:0;background:transparent;border:0;box-shadow:none;overflow:visible;margin-bottom:14px}
+  .card.install-page .poster .app-icon{display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 8px 18px rgba(0,0,0,.45))}
   .card.install-page .meta-slot{display:none}
   .card.install-page .title-slot{height:auto;min-height:28px}
   .card.install-page .btn{margin-top:10px}

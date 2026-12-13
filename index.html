@@ -104,6 +104,10 @@
   .poster svg{width:30px;height:30px;fill:#fff;opacity:.92;margin-inline-start:2px}
   .poster img{width:100%;height:100%;object-fit:cover;display:block}
 
+  /* install page: the meta slot is empty there, so drop it and keep the
+     title-to-button rhythm like the rest of the page */
+  .card.install-page .meta-slot{display:none}
+  .card.install-page .btn{margin-top:10px}
   .card.mb{border-color:rgba(227,184,110,.38)}
   .card.mb .btn{background:var(--mb);color:#151515}
 
@@ -320,8 +324,9 @@ const INSTALL_URL = 'https://github.com/ahmedio3/wacher/releases/latest/download
   } else {
     // No id: this is the install page, not a share page.
     isInstallPage = true;
-    setTitle('حمّل تطبيق واتشر');
-    document.title = 'حمّل تطبيق واتشر';
+    card.classList.add('install-page');
+    setTitle('Download wacher');
+    document.title = 'Download wacher';
     showIcon();
     setMeta({});
   }

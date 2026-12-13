@@ -64,7 +64,7 @@ async function gh(token, path, init) {
       authorization: 'Bearer ' + token,
       accept: 'application/vnd.github+json',
       'content-type': 'application/json',
-      'user-agent': 'wacher-crash-endpoint',
+      'user-agent': 'aria-crash-endpoint',
       'x-github-api-version': '2022-11-28'
     }
   }, init));

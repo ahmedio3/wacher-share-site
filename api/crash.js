@@ -124,6 +124,17 @@ module.exports = async function handler(req, res) {
   }
   if (req.method !== 'POST') return send(res, 405, { ok: false, error: 'method_not_allowed' });
 
+  // Shared key: the app sends it, so the public URL cannot be used to open
+  // issues by anyone who happens to find it.
+  const expectedKey = process.env.CRASH_KEY;
+  if (!expectedKey) return send(res, 500, { ok: false, error: 'not_configured' });
+  const givenKey = req.headers['x-crash-key'];
+  const givenBuf = Buffer.from(typeof givenKey === 'string' ? givenKey : '');
+  const expectedBuf = Buffer.from(expectedKey);
+  if (givenBuf.length !== expectedBuf.length || !crypto.timingSafeEqual(givenBuf, expectedBuf)) {
+    return send(res, 401, { ok: false, error: 'unauthorized' });
+  }
+
   const token = process.env.GH_CRASH_TOKEN || process.env.GITHUB_TOKEN;
   if (!token) return send(res, 500, { ok: false, error: 'not_configured' });
 

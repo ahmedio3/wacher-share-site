@@ -1,11 +1,13 @@
 [
   {
-    "relation": ["delegate_permission/common.handle_all_urls"],
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
     "target": {
       "namespace": "android_app",
       "package_name": "com.aria.stream",
       "sha256_cert_fingerprints": [
-        "00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00"
+        "48:FB:20:97:F7:5E:A1:FB:81:9D:59:98:C5:D9:C7:A4:B0:1C:18:7B:B1:54:FC:3E:7F:BE:97:95:31:B4:A9:1D"
       ]
     }
   }

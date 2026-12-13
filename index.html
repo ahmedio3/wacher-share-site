@@ -6,21 +6,21 @@
 <meta name="theme-color" content="#0a0a0c">
 <meta name="robots" content="noindex">
 <!-- meta:start -->
-<title>واتشر — شاهد أفلامك ومسلسلاتك</title>
-<meta name="description" content="تطبيق واتشر لمشاهدة الأفلام والمسلسلات بالترجمة العربية. حمّل التطبيق وافتح أي رابط مشاركة مباشرة.">
-<meta property="og:site_name" content="واتشر">
+<title>ARIA — شاهد أفلامك ومسلسلاتك</title>
+<meta name="description" content="تطبيق ARIA لمشاهدة الأفلام والمسلسلات بالترجمة العربية. حمّل التطبيق وافتح أي رابط مشاركة مباشرة.">
+<meta property="og:site_name" content="ARIA">
 <meta property="og:type" content="website">
-<meta property="og:title" content="واتشر — شاهد أفلامك ومسلسلاتك">
-<meta property="og:description" content="تطبيق واتشر لمشاهدة الأفلام والمسلسلات بالترجمة العربية.">
+<meta property="og:title" content="ARIA — شاهد أفلامك ومسلسلاتك">
+<meta property="og:description" content="تطبيق ARIA لمشاهدة الأفلام والمسلسلات بالترجمة العربية.">
 <meta property="og:url" content="https://wacher-app.vercel.app/">
-<meta property="og:image" content="https://wacher-app.vercel.app/og-default.png">
+<meta property="og:image" content="https://wacher-app.vercel.app/og-default-aria.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:locale" content="ar_AR">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="واتشر — شاهد أفلامك ومسلسلاتك">
-<meta name="twitter:description" content="تطبيق واتشر لمشاهدة الأفلام والمسلسلات بالترجمة العربية.">
-<meta name="twitter:image" content="https://wacher-app.vercel.app/og-default.png">
+<meta name="twitter:title" content="ARIA — شاهد أفلامك ومسلسلاتك">
+<meta name="twitter:description" content="تطبيق ARIA لمشاهدة الأفلام والمسلسلات بالترجمة العربية.">
+<meta name="twitter:image" content="https://wacher-app.vercel.app/og-default-aria.png">
 <!-- meta:end -->
 <link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/plex-ar-400.woff2" as="font" type="font/woff2" crossorigin>
@@ -214,7 +214,7 @@
   <div class="poster loading" id="poster" aria-hidden="true">
     <svg id="playIcon" viewBox="0 0 24 24" hidden><path d="M8 5.14v13.72a1 1 0 0 0 1.54.84l10.3-6.86a1 1 0 0 0 0-1.68L9.54 4.3A1 1 0 0 0 8 5.14z"/></svg>
     <img id="posterImg" alt="" hidden>
-    <img id="appIcon" class="app-icon" src="/app-icon.png" alt="واتشر" width="512" height="512" hidden>
+    <img id="appIcon" class="app-icon" src="/app-icon.png" alt="ARIA" width="512" height="512" hidden>
     <span class="sk sk-poster" aria-hidden="true"></span>
   </div>
   <div class="slot title-slot" id="titleSlot">
@@ -233,8 +233,8 @@
 
 <script>
 /* ===== APP IDENTITY — هوية التطبيق كلها في مكان واحد ===== */
-const APP_PACKAGE = 'com.aistudio.cinemios.fxtyr';   /* applicationId */
-const APP_SCHEME  = 'wacher';                        /* deep-link scheme */
+const APP_PACKAGE = 'com.aria.stream';               /* applicationId */
+const APP_SCHEME  = 'aria';                          /* deep-link scheme */
 /* Fallback install link; the real one comes from /api/latest-release. */
 const INSTALL_URL = 'https://github.com/ahmedio3/wacher/releases/latest/download/wacher.apk';
 /* ========================================================= */
@@ -273,7 +273,7 @@ const INSTALL_URL = 'https://github.com/ahmedio3/wacher/releases/latest/download
   function setTitle(text) {
     if (text) {
       titleEl.textContent = text;
-      document.title = text + ' — واتشر';
+      document.title = text + ' — ARIA';
     }
     // Always settle the slot: a failed lookup must not leave the skeleton up.
     titleSlot.classList.add('done');
@@ -341,8 +341,8 @@ const INSTALL_URL = 'https://github.com/ahmedio3/wacher/releases/latest/download
     showIcon();
     playIcon.setAttribute('hidden', '');
     document.getElementById('appIcon').hidden = false;
-    setTitle('Download wacher');
-    document.title = 'Download wacher';
+    setTitle('Download ARIA');
+    document.title = 'Download ARIA';
     setMeta({});
   }
 

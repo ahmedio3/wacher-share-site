@@ -19,7 +19,7 @@ async function get(url) {
   try {
     const r = await fetch(url, {
       signal: ctrl.signal,
-      headers: { accept: 'application/vnd.github+json', 'user-agent': 'wacher-share-site' }
+      headers: { accept: 'application/vnd.github+json', 'user-agent': 'aria-share-site' }
     });
     if (!r.ok) return null;
     return await r.json();

@@ -7,8 +7,8 @@
 
 const MARK_START = '<!-- meta:start -->';
 const MARK_END = '<!-- meta:end -->';
-const DEFAULT_IMAGE = '/og-default.png';
-const BRAND = 'واتشر';
+const DEFAULT_IMAGE = '/og-default-aria.png';
+const BRAND = 'ARIA';
 
 let cachedTemplate = null;
 
@@ -129,7 +129,7 @@ module.exports = async function handler(req, res) {
     if (data.episodes > 0) bits.push(episodesLabel(data.episodes));
     meta = {
       title: data.title + (data.year ? ' (' + data.year + ')' : ''),
-      description: (bits.length ? bits.join(' · ') + ' — ' : '') + 'افتحه في تطبيق واتشر',
+      description: (bits.length ? bits.join(' · ') + ' — ' : '') + 'افتحه في تطبيق ARIA',
       url: canonical,
       type: type === 'tv' ? 'video.tv_show' : 'video.movie',
       image: data.poster || origin + DEFAULT_IMAGE,
@@ -140,7 +140,7 @@ module.exports = async function handler(req, res) {
     // Unknown id: brand-level preview with the fallback image, never a blank card.
     meta = {
       title: BRAND + ' — شاهد أفلامك ومسلسلاتك',
-      description: 'تطبيق واتشر لمشاهدة الأفلام والمسلسلات بالترجمة العربية.',
+      description: 'تطبيق ARIA لمشاهدة الأفلام والمسلسلات بالترجمة العربية.',
       url: canonical,
       type: 'website',
       image: origin + DEFAULT_IMAGE,

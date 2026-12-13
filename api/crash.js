@@ -15,9 +15,9 @@ const REPEAT_MARK = '<!-- crash-repeat -->';
 // at most MAX_COMMENTS comments, at least MIN_GAP_MINUTES apart, and at most
 // MAX_WRITES GitHub writes over the issue's whole life. Past either cap the
 // endpoint answers 200 and writes nothing.
-const MIN_GAP_MINUTES = Number(process.env.CRASH_MIN_GAP_MINUTES || 60);
-const MAX_COMMENTS = Number(process.env.CRASH_MAX_COMMENTS || 10);
-const MAX_WRITES = Number(process.env.CRASH_MAX_WRITES || 50);
+const MIN_GAP_MINUTES = 60;
+const MAX_COMMENTS = 10;
+const MAX_WRITES = 50;
 
 function send(res, status, body) {
   res.statusCode = status;

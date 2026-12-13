@@ -180,7 +180,7 @@
     font-variant-numeric:tabular-nums;
   }
   /* very narrow phones: keep the date, drop the build tag */
-  .release-line .rl-sep{margin:0 5px}
+  .release-line .rl-sep,.release-line .rl-sep-s{margin:0 5px}
   @media (max-width:360px){ .release-line .rl-tag,.release-line .rl-sep{display:none} }
   .releases-line a{
     color:rgba(245,245,247,.45);
@@ -388,6 +388,16 @@ const INSTALL_URL = 'https://github.com/ahmedio3/wacher/releases/latest/download
         if (isNaN(dt.getTime())) return;
         var date = cairoDate(dt);
         releaseLine.textContent = 'آخر إصدار: ' + date;
+        if (d.sizeBytes > 0) {
+          var mb = d.sizeBytes / 1048576;
+          var sizeText = mb >= 1 ? mb.toFixed(2) + ' ميجا' : Math.round(d.sizeBytes / 1024) + ' كيلو';
+          var sizeSep = document.createElement('span');
+          sizeSep.className = 'rl-sep-s';
+          sizeSep.setAttribute('aria-hidden', 'true');
+          sizeSep.textContent = '·';
+          releaseLine.appendChild(sizeSep);
+          releaseLine.appendChild(document.createTextNode(sizeText));
+        }
         if (d.tag) {
           // The tag is Latin inside an Arabic line: isolate it so the bidi
           // order stays readable.
@@ -420,6 +430,8 @@ const INSTALL_URL = 'https://github.com/ahmedio3/wacher/releases/latest/download
     loadLatestRelease();
   } else {
     btn.href = intentUrlFor(installUrl);
+    // The all-releases link belongs to the install page only.
+    document.querySelector('.releases-line').hidden = true;
     loadLatestRelease();
 
     // If the app did not take over, point at the install line instead of

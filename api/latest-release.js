@@ -9,7 +9,9 @@ const BASE = 'https://github.com/' + REPO + '/releases/latest/download/';
 function json(res, status, body, seconds) {
   res.statusCode = status;
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
-  res.setHeader('Cache-Control', 'public, s-maxage=' + (seconds || 60) + ', stale-while-revalidate=3600');
+  // No stale-while-revalidate: a release must show up on the next page load,
+  // not on the load after it.
+  res.setHeader('Cache-Control', 'public, s-maxage=' + (seconds || 60) + ', max-age=0, must-revalidate');
   res.end(JSON.stringify(body));
 }
 

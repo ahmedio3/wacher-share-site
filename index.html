@@ -106,7 +106,10 @@
 
   /* install page: the meta slot is empty there, so drop it and keep the
      title-to-button rhythm like the rest of the page */
+  .card.install-page .poster{width:112px;height:112px;border-radius:50%;background:transparent;border:0;box-shadow:0 14px 30px -16px rgba(0,0,0,.95);margin-bottom:14px}
+  .card.install-page .poster .app-icon{display:block;width:100%;height:100%;object-fit:contain}
   .card.install-page .meta-slot{display:none}
+  .card.install-page .title-slot{height:auto;min-height:28px}
   .card.install-page .btn{margin-top:10px}
   .card.mb{border-color:rgba(227,184,110,.38)}
   .card.mb .btn{background:var(--mb);color:#151515}
@@ -202,6 +205,7 @@
   <div class="poster loading" id="poster" aria-hidden="true">
     <svg id="playIcon" viewBox="0 0 24 24" hidden><path d="M8 5.14v13.72a1 1 0 0 0 1.54.84l10.3-6.86a1 1 0 0 0 0-1.68L9.54 4.3A1 1 0 0 0 8 5.14z"/></svg>
     <img id="posterImg" alt="" hidden>
+    <img id="appIcon" class="app-icon" src="/app-icon.png" alt="واتشر" width="512" height="512" hidden>
     <span class="sk sk-poster" aria-hidden="true"></span>
   </div>
   <div class="slot title-slot" id="titleSlot">
@@ -325,9 +329,11 @@ const INSTALL_URL = 'https://github.com/ahmedio3/wacher/releases/latest/download
     // No id: this is the install page, not a share page.
     isInstallPage = true;
     card.classList.add('install-page');
+    showIcon();
+    playIcon.setAttribute('hidden', '');
+    document.getElementById('appIcon').hidden = false;
     setTitle('Download wacher');
     document.title = 'Download wacher';
-    showIcon();
     setMeta({});
   }
 

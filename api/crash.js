@@ -159,11 +159,23 @@ module.exports = async function handler(req, res) {
   const fp = fingerprint(crash.exception, crash.stack);
 
   // Same crash already open? Comment on it instead of opening a duplicate.
-  const search = await gh(token, '/search/issues?per_page=5&q=' +
-    encodeURIComponent('repo:' + REPO + ' is:issue is:open in:body "' + FP_MARK + ' ' + fp + '"'));
+  // The open-issue list is checked first because the search index lags behind
+  // a just-created issue; search then covers older issues beyond that page.
+  let issue = null;
+  const open = await gh(token, '/repos/' + REPO + '/issues?state=open&per_page=100&sort=created&direction=desc');
+  if (open.ok && Array.isArray(open.data)) {
+    issue = open.data.find((it) => !it.pull_request &&
+      String(it.body || '').indexOf(FP_MARK + ' ' + fp) !== -1) || null;
+  }
+  if (!issue) {
+    const search = await gh(token, '/search/issues?per_page=5&q=' +
+      encodeURIComponent('repo:' + REPO + ' is:issue is:open in:body "' + FP_MARK + ' ' + fp + '"'));
+    if (search.ok && search.data && Array.isArray(search.data.items) && search.data.items.length) {
+      issue = search.data.items[0];
+    }
+  }
 
-  if (search.ok && search.data && Array.isArray(search.data.items) && search.data.items.length) {
-    const issue = search.data.items[0];
+  if (issue) {
     let n = 1;
     const comments = await gh(token, '/repos/' + REPO + '/issues/' + issue.number + '/comments?per_page=100');
     if (comments.ok && Array.isArray(comments.data)) {

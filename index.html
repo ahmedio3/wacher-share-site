@@ -225,6 +225,9 @@
   }
   .sheet-scrim.open{opacity:1}
   .sheet{
+    /* One height for the release list in every state: loading, loaded, long or
+       short. The sheet therefore never resizes once it is open. */
+    --list-h:min(384px,48vh);
     position:fixed;left:0;right:0;bottom:0;z-index:21;
     margin:0 auto;max-width:440px;
     display:flex;flex-direction:column;max-height:80vh;
@@ -254,14 +257,26 @@
   .sheet-close:focus-visible{outline:2px solid rgba(124,166,255,.75);outline-offset:2px}
   .sheet-close svg{width:14px;height:14px;stroke:currentColor;stroke-width:2;stroke-linecap:round;fill:none}
   .sheet-sub{margin:4px 20px 12px;font-size:12px;line-height:1.45;color:var(--muted)}
-  .rel-list{
+  /* The skeleton and the real list share one fixed-height stage, stacked on top
+     of each other: the sheet keeps its size while the data loads and the two
+     cross-fade instead of swapping. */
+  .rel-stage{position:relative;height:var(--list-h);flex:0 0 auto;overflow:hidden}
+  .rel-list,.rel-skel{
+    position:absolute;inset:0;
     list-style:none;margin:0;padding:0 10px 4px;
     overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
     scrollbar-width:none;
     -webkit-mask-image:linear-gradient(to bottom,#000 0,#000 calc(100% - 16px),transparent 100%);
     mask-image:linear-gradient(to bottom,#000 0,#000 calc(100% - 16px),transparent 100%);
   }
-  .rel-list::-webkit-scrollbar{width:0;height:0;display:none}
+  .rel-list::-webkit-scrollbar,.rel-skel::-webkit-scrollbar{width:0;height:0;display:none}
+  .rel-list{opacity:0;transition:opacity .24s ease}
+  .rel-stage.loaded .rel-list{opacity:1}
+  .rel-skel{
+    opacity:1;pointer-events:none;overflow:hidden;
+    transition:opacity .24s ease,visibility 0s linear 0s;
+  }
+  .rel-stage.loaded .rel-skel{opacity:0;visibility:hidden;transition:opacity .24s ease,visibility 0s linear .24s}
   .rel-row{position:relative;display:flex;align-items:center;gap:12px;padding:13px 10px;border-radius:16px}
   .rel-row + .rel-row::before{
     content:"";position:absolute;inset-inline:12px;top:0;height:1px;background:rgba(255,255,255,.07);
@@ -316,16 +331,20 @@
   .sk-meta{width:86px;height:10px;margin-top:8px;border-radius:5px}
   .sk-dl{width:38px;height:38px;border-radius:50%;flex:0 0 auto}
   /* ── release details view ─────────────────────────────────────── */
-  .sheet-views{position:relative;display:flex;flex-direction:column;min-height:0;flex:1 1 auto}
-  .sheet-list-view{display:flex;flex-direction:column;min-height:0;flex:1 1 auto}
-  /* both views share one height while the detail is open, so the sheet does
-     not jump between the list and the panel */
-  .sheet.viewing-detail{height:80vh}
+  .sheet-views{position:relative;display:flex;flex-direction:column;min-height:0;flex:1 1 auto;overflow:hidden}
+  .sheet-list-view{
+    display:flex;flex-direction:column;min-height:0;flex:1 1 auto;
+    transition:opacity .26s ease,transform .3s cubic-bezier(.32,.72,0,1);
+  }
+  /* Both views keep one height, so opening the panel never resizes the sheet.
+     Forward: the list slides right and fades out, the panel comes in from the
+     left sliding right and fades in. Back: the same motion, played backwards. */
+  .sheet.viewing-detail .sheet-list-view{opacity:0;transform:translateX(28px);pointer-events:none}
   .sheet-detail-view{
     position:absolute;inset:0;display:flex;flex-direction:column;min-height:0;
     background:linear-gradient(180deg,#1d1d23 0%,#151519 58%,#121215 100%);
-    opacity:0;transform:translateY(18px);pointer-events:none;
-    transition:opacity .26s ease,transform .3s cubic-bezier(.22,.85,.25,1);
+    opacity:0;transform:translateX(-28px);pointer-events:none;
+    transition:opacity .26s ease,transform .3s cubic-bezier(.32,.72,0,1);
   }
   .sheet.viewing-detail .sheet-detail-view{opacity:1;transform:none;pointer-events:auto}
   .detail-bar{display:flex;align-items:center;padding:2px 14px 0}
@@ -411,7 +430,7 @@
   .rel-more:active{background:rgba(255,255,255,.15)}
   .rel-more:focus-visible{outline:2px solid rgba(124,166,255,.75);outline-offset:2px}
   @media (prefers-reduced-motion:reduce){
-    .sheet,.sheet-scrim,.sk-tag,.sk-meta,.sk-dl,.sheet-detail-view,.detail-dl{transition:none;animation:none}
+    .sheet,.sheet-scrim,.sk-tag,.sk-meta,.sk-dl,.sheet-detail-view,.sheet-list-view,.rel-list,.rel-skel,.detail-dl{transition:none;animation:none}
   }
   [hidden]{display:none!important}
 </style>
@@ -450,7 +469,10 @@
   <div class="sheet-views">
     <div class="sheet-list-view" id="sheetListView">
       <p class="sheet-sub" id="sheetSub">آخر إصدارات ARIA — نزّل أي نسخة مباشرة</p>
-      <ul class="rel-list" id="relList" aria-busy="true"></ul>
+      <div class="rel-stage" id="relStage">
+        <ul class="rel-list" id="relList" aria-busy="true"></ul>
+        <ul class="rel-skel" id="relSkel" aria-hidden="true"></ul>
+      </div>
     </div>
     <div class="sheet-detail-view" id="detailView" aria-hidden="true">
       <div class="detail-bar">
@@ -723,6 +745,8 @@ const INSTALL_URL = 'https://github.com/ahmedio3/wacher/releases/latest/download
   var sheetClose = document.getElementById('sheetClose');
   var sheetGrab  = document.getElementById('sheetGrab');
   var relList    = document.getElementById('relList');
+  var relStage   = document.getElementById('relStage');
+  var relSkel    = document.getElementById('relSkel');
   var releasesOpenBtn = document.getElementById('releasesOpen');
   var releasesData = null;      // resolved once per page view
   var sheetIsOpen  = false;
@@ -735,7 +759,7 @@ const INSTALL_URL = 'https://github.com/ahmedio3/wacher/releases/latest/download
   }
 
   function skeletonRows(n) {
-    relList.textContent = '';
+    relSkel.textContent = '';
     for (var i = 0; i < n; i++) {
       var li = document.createElement('li');
       li.className = 'rel-row sk-row';
@@ -746,7 +770,7 @@ const INSTALL_URL = 'https://github.com/ahmedio3/wacher/releases/latest/download
       main.appendChild(t); main.appendChild(m);
       var d = document.createElement('span'); d.className = 'sk-dl';
       li.appendChild(main); li.appendChild(d);
-      relList.appendChild(li);
+      relSkel.appendChild(li);
     }
   }
 
@@ -860,6 +884,7 @@ const INSTALL_URL = 'https://github.com/ahmedio3/wacher/releases/latest/download
       a.textContent = 'افتحها على GitHub';
       li.appendChild(a);
       relList.appendChild(li);
+      relStage.classList.add('loaded');
       return;
     }
     // The newest release of any kind is the one the page's own line names, so
@@ -867,11 +892,14 @@ const INSTALL_URL = 'https://github.com/ahmedio3/wacher/releases/latest/download
     for (var i = 0; i < list.length; i++) {
       relList.appendChild(releaseRow(list[i], i === 0));
     }
+    // Rows are in: cross-fade the skeleton out. The stage height never changes,
+    // so this is a fade in place, not a resize.
+    relStage.classList.add('loaded');
   }
 
   function loadReleases() {
     if (releasesData) { renderReleases(releasesData); return; }
-    skeletonRows(4);
+    skeletonRows(8);
     relList.setAttribute('aria-busy', 'true');
     var ctrl = window.AbortController ? new AbortController() : null;
     var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 7000);

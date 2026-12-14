@@ -897,22 +897,30 @@ const INSTALL_URL = 'https://github.com/ahmedio3/wacher/releases/latest/download
     relStage.classList.add('loaded');
   }
 
-  function loadReleases() {
+  // GitHub can be slow to answer through the API (several seconds on a cold
+  // start), so a single attempt gets a generous window and one retry before the
+  // sheet admits defeat. A failed lookup is never cached: the next open tries
+  // again instead of showing the error row for the rest of the visit.
+  function loadReleases(attempt) {
     if (releasesData) { renderReleases(releasesData); return; }
-    skeletonRows(8);
+    if (!attempt) skeletonRows(8);
     relList.setAttribute('aria-busy', 'true');
     var ctrl = window.AbortController ? new AbortController() : null;
-    var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 7000);
+    var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 10000);
     fetch('/api/releases', ctrl ? { signal: ctrl.signal } : undefined)
       .then(function (r) { return r.json(); })
       .then(function (d) {
-        releasesData = (d && d.ok && d.releases) || [];
-        renderReleases(releasesData);
-      })
-      .catch(function () { releasesData = []; renderReleases([]); })
-      .then(function () {
         clearTimeout(timer);
+        if (!d || !d.ok || !d.releases) throw new Error('bad payload');
+        releasesData = d.releases;
+        renderReleases(releasesData);
         relList.setAttribute('aria-busy', 'false');
+      })
+      .catch(function () {
+        clearTimeout(timer);
+        if (!attempt) { loadReleases(true); return; }
+        relList.setAttribute('aria-busy', 'false');
+        renderReleases([]);
       });
   }
 

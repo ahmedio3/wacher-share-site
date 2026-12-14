@@ -183,13 +183,15 @@
   /* quieter secondary link: all releases, never competing with the install action */
   .releases-line{
     display:flex;align-items:center;justify-content:center;
-    height:20px;margin-top:8px;
+    height:20px;margin-top:24px;
     font-size:12px;line-height:1;
   }
   /* reserved slot: shows which build the install button will fetch */
   .release-line{
-    display:flex;align-items:center;justify-content:center;
-    height:18px;margin-top:12px;
+    display:flex;align-items:center;justify-content:center;flex-wrap:wrap;row-gap:3px;
+    /* Two rows, always: the date+size row and the version row. The height is
+       reserved before the data arrives, so the card never moves. */
+    min-height:26px;margin-top:12px;
     font-size:11.5px;line-height:1;color:var(--muted);
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
     font-variant-numeric:tabular-nums;
@@ -200,7 +202,7 @@
      disappearing on the narrowest phones */
   /* narrow phones: the build tag takes its own line instead of being cut off */
   @media (max-width:440px){
-    .release-line{height:auto;min-height:18px;flex-wrap:wrap;row-gap:3px;white-space:normal}
+    .release-line{min-height:26px;white-space:normal}
     .release-line .rl-sep{display:none}
     .release-line .rl-tag{flex:0 0 100%}
   }
@@ -215,6 +217,14 @@
     font-family:inherit;font-size:12px;line-height:1;background:none;border:0;cursor:pointer;
   }
   .releases-line a:active,.releases-line button:active{color:#cfcfd6;background:rgba(255,255,255,.08)}
+  /* Real tap targets: the drawn size stays the same, the touch area grows to at
+     least 44x44 through an invisible overlay. */
+  #installLink,#releasesOpen,.sheet-close,.rel-more,.rel-dl,.detail-back{position:relative}
+  #installLink::after,#releasesOpen::after{content:"";position:absolute;inset:-14px -10px}
+  .sheet-close::after{content:"";position:absolute;inset:-6px}
+  .rel-more::after{content:"";position:absolute;inset:-7px 0}
+  .rel-dl::after{content:"";position:absolute;inset:-3px}
+  .detail-back::after{content:"";position:absolute;inset:-6px 0}
 
   /* ── releases sheet ───────────────────────────────────────────── */
   .sheet-scrim{
@@ -227,10 +237,10 @@
   .sheet{
     /* One height for the release list in every state: loading, loaded, long or
        short. The sheet therefore never resizes once it is open. */
-    --list-h:min(384px,48vh);
+    --list-h:min(600px,64vh);
     position:fixed;left:0;right:0;bottom:0;z-index:21;
     margin:0 auto;max-width:440px;
-    display:flex;flex-direction:column;max-height:80vh;
+    display:flex;flex-direction:column;max-height:84vh;
     border-radius:26px 26px 0 0;
     background:linear-gradient(180deg,#1d1d23 0%,#151519 58%,#121215 100%);
     border-top:1px solid rgba(255,255,255,.12);
@@ -788,7 +798,7 @@ const INSTALL_URL = 'https://github.com/ahmedio3/wacher/releases/latest/download
   // is not a three-part version (a build tag, "0.2 beta") comes back null and
   // is rendered untouched.
   function versionDigits(text) {
-    var m = /^(\D*\d+\.\d+\.)(\d)([\s\S]*)$/.exec(String(text == null ? '' : text));
+    var m = /^(\D*\d+\.\d+\.)(\d+)([\s\S]*)$/.exec(String(text == null ? '' : text));
     if (!m) return null;
     return { head: m[1], patch: m[2], tail: m[3] };
   }
@@ -798,8 +808,8 @@ const INSTALL_URL = 'https://github.com/ahmedio3/wacher/releases/latest/download
     el.textContent = '';
     if (!parts) { el.textContent = text == null ? '' : text; return el; }
     el.appendChild(document.createTextNode(parts.head));
-    if (parts.patch === '0') {
-      el.appendChild(document.createTextNode('0'));
+    if (/^0+$/.test(parts.patch)) {
+      el.appendChild(document.createTextNode(parts.patch));
     } else {
       var dim = document.createElement('span');
       dim.className = 'pv-test';
@@ -1037,9 +1047,12 @@ const INSTALL_URL = 'https://github.com/ahmedio3/wacher/releases/latest/download
   // Which icon a note heading gets, read off the heading's own words.
   function iconForHeading(text) {
     var t = String(text || '').toLowerCase();
-    if (/إصلاح|اصلاح|عطل|خطأ|باج|fix|bug|hotfix/.test(t)) return 'bug';
-    if (/جديد|أضفنا|اضفنا|ميزة|feature|new|added|whats new/.test(t)) return 'spark';
+    // Match the words the headings actually use, in every form they appear:
+    // "إصلاحات", "الميزات", "تحسينات" as well as the singulars and the English.
+    if (/إصلاح|اصلاح|عطل|أعطال|اعطال|خطأ|أخطاء|اخطاء|باج|fix|bug|hotfix/.test(t)) return 'bug';
+    if (/ميز|جديد|جديدة|أضفنا|اضفنا|feature|new|added|whats new/.test(t)) return 'spark';
     if (/تحسين|أداء|اداء|performance|improve|تغيير|change|update/.test(t)) return 'gauge';
+    if (/الحالة|حالة|status|ملاحظ/.test(t)) return 'check';
     return 'tag';
   }
 
@@ -1148,7 +1161,16 @@ const INSTALL_URL = 'https://github.com/ahmedio3/wacher/releases/latest/download
       if (!line) { flushPara(); flushList(); continue; }
       if (/^(-{3,}|\*{3,}|_{3,})$/.test(line)) { flushPara(); flushList(); continue; }
 
-      var heading = line.match(/^#{1,6}\s+(.*)$/);
+      // Section titles reach us in more than one shape: "## الميزات" in the
+      // older bodies, "**الميزات**" in the newer ones, and occasionally a bare
+      // "الميزات:" line. All three are titles. A bold label that starts a
+      // sentence ("**الحالة:** تجريبي") is not, because text follows the run.
+      var heading = line.match(/^#{1,6}\s+(.*)$/) ||
+                    line.match(/^\*\*(.+?)\*\*\s*:?\s*$/) ||
+                    line.match(/^__(.+?)__\s*:?\s*$/);
+      if (!heading && line.length <= 40 && /:$/.test(line) && !/[.،؛]/.test(line)) {
+        heading = [line, line.replace(/\s*:$/, '')];
+      }
       if (heading) {
         flushPara(); flushList();
         var wrap = document.createElement('div');

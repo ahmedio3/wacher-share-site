@@ -273,6 +273,11 @@
     font-size:14px;font-weight:600;letter-spacing:-.01em;color:#f5f5f7;
   }
   .rel-tag > span[dir="ltr"]{unicode-bidi:isolate}
+  /* A patch above zero (1.0.2) means a test build, so its last digit is dimmed
+     and a little smaller; a zero patch (1.0.0, 1.1.0) keeps every digit the
+     same. Only a real three-part version is touched, so "0.2 beta" and
+     "build-…" never change. */
+  .pv-test{font-size:.82em;opacity:.6}
   .rel-badge{
     font-family:'IBM Plex Sans Arabic','Inter',sans-serif;
     font-size:10px;font-weight:600;line-height:1;
@@ -673,7 +678,7 @@ const INSTALL_URL = 'https://github.com/ahmedio3/wacher/releases/latest/download
           var tagEl = document.createElement('span');
           tagEl.className = 'rl-tag';
           tagEl.setAttribute('dir', 'ltr');
-          tagEl.textContent = label;
+          fillVersion(tagEl, label);
           releaseLine.appendChild(tagEl);
         }
       })
@@ -755,6 +760,32 @@ const INSTALL_URL = 'https://github.com/ahmedio3/wacher/releases/latest/download
     return svg;
   }
 
+  // Split a version so the patch digit can be marked on its own. Anything that
+  // is not a three-part version (a build tag, "0.2 beta") comes back null and
+  // is rendered untouched.
+  function versionParts(text) {
+    var m = /^(\D*\d+\.\d+\.)(\d)([\s\S]*)$/.exec(String(text == null ? '' : text));
+    if (!m) return null;
+    return { head: m[1], patch: m[2], tail: m[3] };
+  }
+
+  function fillVersion(el, text) {
+    var parts = versionParts(text);
+    el.textContent = '';
+    if (!parts) { el.textContent = text == null ? '' : text; return el; }
+    el.appendChild(document.createTextNode(parts.head));
+    if (parts.patch === '0') {
+      el.appendChild(document.createTextNode('0'));
+    } else {
+      var dim = document.createElement('span');
+      dim.className = 'pv-test';
+      dim.textContent = parts.patch;
+      el.appendChild(dim);
+    }
+    if (parts.tail) el.appendChild(document.createTextNode(parts.tail));
+    return el;
+  }
+
   function releaseRow(rel, isLatest) {
     var li = document.createElement('li');
     li.className = 'rel-row';
@@ -768,7 +799,7 @@ const INSTALL_URL = 'https://github.com/ahmedio3/wacher/releases/latest/download
     tag.dir = 'ltr';
     // Version first: "v1.0.0" says more than build-49270622703. A release
     // without a version keeps its tag, so nothing is ever blank.
-    tag.textContent = rel.version || rel.tag || '';
+    fillVersion(tag, rel.version || rel.tag || '');
     tagWrap.appendChild(tag);
     if (isLatest) {
       var badge = document.createElement('span');
@@ -1138,7 +1169,7 @@ const INSTALL_URL = 'https://github.com/ahmedio3/wacher/releases/latest/download
 
   function openDetail(rel) {
     if (!rel) return;
-    detailVer.textContent = rel.version || rel.tag || '';
+    fillVersion(detailVer, rel.version || rel.tag || '');
     // The release title usually repeats the version ("ARIA v1.0.0"): drop the
     // version from it so the panel does not say it twice.
     var shownName = String(rel.name || '').trim();

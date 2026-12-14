@@ -183,7 +183,7 @@
   /* quieter secondary link: all releases, never competing with the install action */
   .releases-line{
     display:flex;align-items:center;justify-content:center;
-    height:20px;margin-top:24px;
+    height:20px;margin-top:8px;
     font-size:12px;line-height:1;
   }
   /* reserved slot: shows which build the install button will fetch */
@@ -198,6 +198,18 @@
   }
   /* very narrow phones: keep the date, drop the build tag */
   .release-line .rl-sep,.release-line .rl-sep-s{margin:0 5px}
+  /* While the release data loads, the two rows under the card are drawn as
+     skeleton bars of the same height, so the card keeps its size and nothing
+     moves when the real date, size and version land. */
+  .rl-sk{display:flex;flex-direction:column;align-items:center;gap:4px;width:100%}
+  .rl-sk-bar{
+    display:block;height:11px;border-radius:6px;
+    background:linear-gradient(90deg,var(--sk) 25%,var(--sk-hi) 37%,var(--sk) 63%);
+    background-size:400% 100%;
+    animation:shimmer 1.4s ease-in-out infinite;
+  }
+  .rl-sk-bar.is-wide{width:150px}
+  .rl-sk-bar.is-narrow{width:58px}
   /* the tag is a short version now, so it keeps its own line instead of
      disappearing on the narrowest phones */
   /* narrow phones: the build tag takes its own line instead of being cut off */
@@ -217,14 +229,6 @@
     font-family:inherit;font-size:12px;line-height:1;background:none;border:0;cursor:pointer;
   }
   .releases-line a:active,.releases-line button:active{color:#cfcfd6;background:rgba(255,255,255,.08)}
-  /* Real tap targets: the drawn size stays the same, the touch area grows to at
-     least 44x44 through an invisible overlay. */
-  #installLink,#releasesOpen,.sheet-close,.rel-more,.rel-dl,.detail-back{position:relative}
-  #installLink::after,#releasesOpen::after{content:"";position:absolute;inset:-14px -10px}
-  .sheet-close::after{content:"";position:absolute;inset:-6px}
-  .rel-more::after{content:"";position:absolute;inset:-7px 0}
-  .rel-dl::after{content:"";position:absolute;inset:-3px}
-  .detail-back::after{content:"";position:absolute;inset:-6px 0}
 
   /* ── releases sheet ───────────────────────────────────────────── */
   .sheet-scrim{
@@ -462,7 +466,7 @@
     <p class="year" id="year"></p>
   </div>
   <a id="openBtn" class="btn" href="#" rel="nofollow">افتح في التطبيق</a>
-  <p class="release-line" id="releaseLine" hidden></p>
+  <p class="release-line" id="releaseLine" hidden><span class="rl-sk" aria-hidden="true"><span class="rl-sk-bar is-wide"></span><span class="rl-sk-bar is-narrow"></span></span></p>
   <p class="install-line" id="installLine"><span>مش عندك التطبيق؟</span><a id="installLink" href="https://github.com/ahmedio3/wacher/releases" target="_blank" rel="noopener">حمّله من هنا</a></p>
   <p class="releases-line"><button class="releases-open" id="releasesOpen" type="button" aria-haspopup="dialog">عرض جميع الإصدارات</button></p>
 </main>
@@ -674,7 +678,7 @@ const INSTALL_URL = 'https://github.com/ahmedio3/wacher/releases/latest/download
     fetch('/api/latest-release', { signal: ctrl.signal })
       .then(function (r) { return r.json(); })
       .then(function (d) {
-        if (!d || !d.ok) return;
+        if (!d || !d.ok) { releaseLine.textContent = ''; return; }
         // Point every install action at the file this release actually ships.
         if (d.downloadUrl) {
           installUrl = d.downloadUrl;
@@ -714,7 +718,7 @@ const INSTALL_URL = 'https://github.com/ahmedio3/wacher/releases/latest/download
           releaseLine.appendChild(tagEl);
         }
       })
-      .catch(function () { /* stays empty: never a stale or wrong date */ })
+      .catch(function () { releaseLine.textContent = ''; /* never a stale or wrong date */ })
       .then(function () { clearTimeout(timer); });
   }
   applyInstallUrl();

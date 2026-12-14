@@ -84,6 +84,8 @@ module.exports = async function handler(req, res) {
   for (const rel of candidates) {
     const assets = Array.isArray(rel.assets) ? rel.assets : [];
     const found = assets.find((a) => a && typeof a.name === 'string' && /\.apk$/i.test(a.name));
+    // A debug build is never the download for a visitor; keep looking.
+    if (found && /-debug\.apk$/i.test(found.name)) continue;
     if (found) { release = rel; apk = found; break; }
   }
 

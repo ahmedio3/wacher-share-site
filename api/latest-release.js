@@ -47,6 +47,11 @@ async function versionFromBuildFile(tag, ms) {
   }
 }
 
+function publishedMs(rel) {
+  const t = Date.parse(rel.published_at || rel.created_at || '');
+  return isNaN(t) ? 0 : t;
+}
+
 function json(res, status, body, seconds) {
   res.statusCode = status;
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
@@ -77,8 +82,13 @@ module.exports = async function handler(req, res) {
   // The newest release of any kind, not GitHub's "latest": a prerelease is
   // still the newest thing on the page, and the line above the button must
   // never name a different release than the sheet's top row.
-  const list = await get('https://api.github.com/repos/' + REPO + '/releases?per_page=5');
-  const candidates = Array.isArray(list) ? list.filter((r) => r && !r.draft && r.tag_name) : [];
+  const list = await get('https://api.github.com/repos/' + REPO + '/releases?per_page=15');
+  // Publish time, not version number and not GitHub's list order: 1.0.51 sorts
+  // above 1.0.7 numerically, and GitHub returned it first even though 1.0.7
+  // was published later.
+  const candidates = Array.isArray(list)
+    ? list.filter((r) => r && !r.draft && r.tag_name).sort((a, b) => publishedMs(b) - publishedMs(a))
+    : [];
 
   let release = null, apk = null;
   for (const rel of candidates) {

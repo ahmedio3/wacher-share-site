@@ -763,14 +763,14 @@ const INSTALL_URL = 'https://github.com/ahmedio3/wacher/releases/latest/download
   // Split a version so the patch digit can be marked on its own. Anything that
   // is not a three-part version (a build tag, "0.2 beta") comes back null and
   // is rendered untouched.
-  function versionParts(text) {
+  function versionDigits(text) {
     var m = /^(\D*\d+\.\d+\.)(\d)([\s\S]*)$/.exec(String(text == null ? '' : text));
     if (!m) return null;
     return { head: m[1], patch: m[2], tail: m[3] };
   }
 
   function fillVersion(el, text) {
-    var parts = versionParts(text);
+    var parts = versionDigits(text);
     el.textContent = '';
     if (!parts) { el.textContent = text == null ? '' : text; return el; }
     el.appendChild(document.createTextNode(parts.head));

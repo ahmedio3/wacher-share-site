@@ -380,6 +380,9 @@
     background:rgba(255,255,255,.08);border-radius:5px;padding:1px 5px;color:#e6e6ee;
   }
   .detail-notes a{color:#AFC9FF;text-decoration:underline;text-underline-offset:3px}
+  /* Latin runs and version numbers inside Arabic prose keep their own
+     direction, so "versionCode 10000." does not put its full stop first. */
+  .ltr-run{unicode-bidi:isolate}
   .detail-foot{padding:10px 20px calc(14px + env(safe-area-inset-bottom));border-top:1px solid rgba(255,255,255,.08);background:rgba(18,18,21,.9)}
   .detail-dl{
     display:flex;align-items:center;justify-content:center;gap:8px;
@@ -833,14 +836,10 @@ const INSTALL_URL = 'https://github.com/ahmedio3/wacher/releases/latest/download
       relList.appendChild(li);
       return;
     }
-    // "الأحدث" belongs to the newest published release, not to the newest
-    // row: debug builds go out as prereleases and sit above it.
-    var latestIdx = 0;
-    for (var j = 0; j < list.length; j++) {
-      if (!list[j].prerelease) { latestIdx = j; break; }
-    }
+    // The newest release of any kind is the one the page's own line names, so
+    // the badge goes on the top row even when that release is a prerelease.
     for (var i = 0; i < list.length; i++) {
-      relList.appendChild(releaseRow(list[i], i === latestIdx));
+      relList.appendChild(releaseRow(list[i], i === 0));
     }
   }
 
@@ -982,6 +981,30 @@ const INSTALL_URL = 'https://github.com/ahmedio3/wacher/releases/latest/download
     return 'tag';
   }
 
+  // A run of Latin text or numbers inside Arabic prose: isolated so the
+  // surrounding RTL paragraph cannot reorder its punctuation.
+  var LATIN_RUN = /[A-Za-z0-9][A-Za-z0-9 .,:;+\-/_%'"()&|•·]*/g;
+
+  function appendText(host, value) {
+    var src = String(value == null ? '' : value);
+    var last = 0, m;
+    LATIN_RUN.lastIndex = 0;
+    while ((m = LATIN_RUN.exec(src))) {
+      var run = m[0].replace(/\s+$/, '');
+      if (m.index > last) host.appendChild(document.createTextNode(src.slice(last, m.index)));
+      if (run) {
+        var span = document.createElement('span');
+        span.className = 'ltr-run';
+        span.setAttribute('dir', 'ltr');
+        span.textContent = run;
+        host.appendChild(span);
+      }
+      last = m.index + run.length;
+      LATIN_RUN.lastIndex = last;
+    }
+    if (last < src.length) host.appendChild(document.createTextNode(src.slice(last)));
+  }
+
   // Inline markdown → DOM. Everything is text nodes and elements built here;
   // the release body is never handed to innerHTML.
   function appendInline(text, host) {
@@ -989,7 +1012,7 @@ const INSTALL_URL = 'https://github.com/ahmedio3/wacher/releases/latest/download
     var re = /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|(https?:\/\/[^\s<>()]+)|\*\*([^*]+)\*\*|`([^`]+)`|\*([^*]+)\*/g;
     var last = 0, m;
     while ((m = re.exec(src))) {
-      if (m.index > last) host.appendChild(document.createTextNode(src.slice(last, m.index)));
+      if (m.index > last) appendText(host, src.slice(last, m.index));
       if (m[1] !== undefined) {
         var a = document.createElement('a');
         a.href = m[2]; a.target = '_blank'; a.rel = 'noopener';
@@ -1016,7 +1039,7 @@ const INSTALL_URL = 'https://github.com/ahmedio3/wacher/releases/latest/download
       }
       last = re.lastIndex;
     }
-    if (last < src.length) host.appendChild(document.createTextNode(src.slice(last)));
+    if (last < src.length) appendText(host, src.slice(last));
   }
 
   // Renders the release body: headings, lists, quotes, code and paragraphs.

@@ -10,7 +10,9 @@ const RAW = 'https://raw.githubusercontent.com/' + REPO + '/';
 // Releases are moving to v<versionName> tags with an "ARIA v1.0.0" title.
 // build-<run id> tags carry no dots, so they can never be read as a version.
 const TAG_VERSION = /^v?(\d+(?:\.\d+){1,3}(?:[-+][0-9A-Za-z.-]+)?)$/;
-const NAME_VERSION = /(?:^|[^0-9A-Za-z.])v?(\d+(?:\.\d+){1,3}(?:[-+][0-9A-Za-z.-]+)?)(?![0-9A-Za-z.])/;
+// A title can name a version without a tag that does: "ARIA 0.2 beta" is a
+// release whose display version is "0.2 beta", not a build id and not 1.0.
+const NAME_VERSION = /(\d+(?:\.\d+){1,3}(?:[-+][0-9A-Za-z.-]+)?)(?:[\s\u2013-]+(beta|alpha|rc|preview|dev|snapshot)\b)?/i;
 
 function versionFromTag(tag) {
   const m = String(tag || '').trim().match(TAG_VERSION);
@@ -18,8 +20,13 @@ function versionFromTag(tag) {
 }
 
 function versionFromName(name) {
-  const m = String(name || '').match(NAME_VERSION);
-  return m ? 'v' + m[1] : '';
+  const text = String(name || '');
+  // Only a title that actually carries a number is a version; a bare name is not.
+  if (!/\d+\.\d+/.test(text)) return '';
+  const m = text.match(NAME_VERSION);
+  if (!m) return '';
+  // "ARIA 0.2 beta" reads as "0.2 beta"; "ARIA v1.0.0" reads as "v1.0.0".
+  return m[2] ? m[1] + ' ' + m[2].toLowerCase() : 'v' + m[1];
 }
 
 // Older releases were tagged build-<run id> before the version went into the

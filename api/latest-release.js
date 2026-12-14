@@ -96,5 +96,5 @@ module.exports = async function handler(req, res) {
     asset: apk.name,
     sizeBytes: Number(apk.size) || 0,
     downloadUrl: BASE + encodeURIComponent(apk.name)
-  }, 600);
+  }, 60);
 };

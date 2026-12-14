@@ -96,6 +96,8 @@ module.exports = async function handler(req, res) {
     releases.push({
       tag: rel.tag_name,
       version: version,
+      name: rel.name || '',
+      notes: typeof rel.body === 'string' ? rel.body : '',
       prerelease: !!rel.prerelease,
       publishedAt: rel.published_at || '',
       sizeBytes: apk ? Number(apk.size) || 0 : 0,

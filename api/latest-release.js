@@ -10,7 +10,7 @@ const RAW = 'https://raw.githubusercontent.com/' + REPO + '/';
 // Same reading as /api/releases: v<versionName> tags and "ARIA v1.0.0" titles
 // carry the version; a build-<run id> tag never does (it has no dots).
 const TAG_VERSION = /^v?(\d+(?:\.\d+){1,3}(?:[-+][0-9A-Za-z.-]+)?)$/;
-const NAME_VERSION = /(?:^|[^0-9A-Za-z.])v?(\d+(?:\.\d+){1,3}(?:[-+][0-9A-Za-z.-]+)?)(?![0-9A-Za-z.])/;
+const NAME_VERSION = /(\d+(?:\.\d+){1,3}(?:[-+][0-9A-Za-z.-]+)?)(?:[\s\u2013-]+(beta|alpha|rc|preview|dev|snapshot)\b)?/i;
 
 function versionFromTag(tag) {
   const m = String(tag || '').trim().match(TAG_VERSION);
@@ -18,8 +18,11 @@ function versionFromTag(tag) {
 }
 
 function versionFromName(name) {
-  const m = String(name || '').match(NAME_VERSION);
-  return m ? 'v' + m[1] : '';
+  const text = String(name || '');
+  if (!/\d+\.\d+/.test(text)) return '';
+  const m = text.match(NAME_VERSION);
+  if (!m) return '';
+  return m[2] ? m[1] + ' ' + m[2].toLowerCase() : 'v' + m[1];
 }
 
 // A release published before the version moved into the tag still knows its

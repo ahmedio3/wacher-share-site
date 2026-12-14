@@ -247,6 +247,8 @@
     -webkit-tap-highlight-color:transparent;
   }
   .sheet-close:active{background:rgba(255,255,255,.16)}
+  .sheet:focus,.sheet-close:focus{outline:none}
+  .sheet-close:focus-visible{outline:2px solid rgba(124,166,255,.75);outline-offset:2px}
   .sheet-close svg{width:14px;height:14px;stroke:currentColor;stroke-width:2;stroke-linecap:round;fill:none}
   .sheet-sub{margin:4px 20px 12px;font-size:12px;line-height:1.45;color:var(--muted)}
   .rel-list{
@@ -259,11 +261,11 @@
   }
   .rel-main{flex:1;min-width:0;text-align:start}
   .rel-tag{
-    display:flex;align-items:center;gap:8px;
+    display:flex;align-items:center;justify-content:flex-start;gap:8px;
     font-family:'Inter',-apple-system,BlinkMacSystemFont,'SF Pro Text',system-ui,sans-serif;
     font-size:14px;font-weight:600;letter-spacing:-.01em;color:#f5f5f7;
-    direction:ltr;unicode-bidi:isolate;
   }
+  .rel-tag > span[dir="ltr"]{unicode-bidi:isolate}
   .rel-badge{
     font-family:'IBM Plex Sans Arabic','Inter',sans-serif;
     font-size:10px;font-weight:600;line-height:1;
@@ -328,7 +330,7 @@
 </main>
 
 <div class="sheet-scrim" id="sheetScrim" hidden></div>
-<section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" aria-describedby="sheetSub" hidden>
+<section class="sheet" id="sheet" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" aria-describedby="sheetSub" hidden>
   <div class="sheet-grab" id="sheetGrab" aria-hidden="true"><span></span></div>
   <div class="sheet-head">
     <h2 id="sheetTitle">الإصدارات</h2>
@@ -726,7 +728,7 @@ const INSTALL_URL = 'https://github.com/ahmedio3/wacher/releases/latest/download
     sheetScrim.classList.add('open');
     sheet.classList.add('open');
     document.documentElement.style.overflow = 'hidden';
-    try { sheetClose.focus({ preventScroll: true }); } catch (e) { sheetClose.focus(); }
+    try { sheet.focus({ preventScroll: true }); } catch (e) { sheet.focus(); }
     loadReleases();
   }
 

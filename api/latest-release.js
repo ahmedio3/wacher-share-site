@@ -47,9 +47,20 @@ async function versionFromBuildFile(tag, ms) {
   }
 }
 
-function publishedMs(rel) {
-  const t = Date.parse(rel.published_at || rel.created_at || '');
-  return isNaN(t) ? 0 : t;
+// Same reading as /api/releases: the version as one decimal number from its
+// first digit to its last (1.0.7 = 1.07, 1.0.51 = 1.051, 1.1.0 = 1.10).
+function versionRank(rel) {
+  const raw = String((rel && (rel.version || rel.tag || rel.tag_name)) || '');
+  const m = raw.match(/^v?(\d+(?:\.\d+)+)/);
+  if (!m) return -1;
+  const digits = m[1].replace(/\./g, '');
+  return digits.length > 1 ? parseFloat(digits.slice(0, 1) + '.' + digits.slice(1)) : parseFloat(digits);
+}
+
+// A release's version comes from its tag, else its title, else the build file
+// at that tag. Filled before ordering so the comparison sees real versions.
+function releaseVersion(rel) {
+  return versionFromTag(rel.tag_name) || versionFromName(rel.name);
 }
 
 function json(res, status, body, seconds) {
@@ -83,12 +94,15 @@ module.exports = async function handler(req, res) {
   // still the newest thing on the page, and the line above the button must
   // never name a different release than the sheet's top row.
   const list = await get('https://api.github.com/repos/' + REPO + '/releases?per_page=15');
-  // Publish time, not version number and not GitHub's list order: 1.0.51 sorts
-  // above 1.0.7 numerically, and GitHub returned it first even though 1.0.7
-  // was published later.
-  const candidates = Array.isArray(list)
-    ? list.filter((r) => r && !r.draft && r.tag_name).sort((a, b) => publishedMs(b) - publishedMs(a))
-    : [];
+  const candidates = Array.isArray(list) ? list.filter((r) => r && !r.draft && r.tag_name) : [];
+  // Newest version first. A release whose version only exists in its build file
+  // is looked up here so it is compared by that version, not by its tag.
+  for (const rel of candidates) {
+    rel.__version = releaseVersion(rel);
+    if (!rel.__version && !rel.prerelease) rel.__version = await versionFromBuildFile(rel.tag_name);
+  }
+  candidates.sort((a, b) => versionRank({ version: b.__version || b.tag_name }) -
+                           versionRank({ version: a.__version || a.tag_name }));
 
   let release = null, apk = null;
   for (const rel of candidates) {
@@ -104,8 +118,7 @@ module.exports = async function handler(req, res) {
     return json(res, 200, { ok: false }, 60);
   }
 
-  let version = versionFromTag(release.tag_name) || versionFromName(release.name);
-  if (!version && !release.prerelease) version = await versionFromBuildFile(release.tag_name);
+  let version = release.__version || '';
 
   return json(res, 200, {
     ok: true,

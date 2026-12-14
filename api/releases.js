@@ -4,7 +4,12 @@
 
 const REPO = 'ahmedio3/wacher';
 const COUNT = 10;
-const GH = 'https://api.github.com/repos/' + REPO + '/releases?per_page=' + COUNT;
+// Ask for more than we show: debug builds are dropped below, and the sheet
+// should still fill up when a few of them sit in the newest releases.
+const GH = 'https://api.github.com/repos/' + REPO + '/releases?per_page=15';
+// A debug build is a developer artifact, never a download for a visitor. Read
+// off the asset name so a debug build cannot slip in under another tag.
+const DEBUG_ASSET = /-debug\.apk$/i;
 const RAW = 'https://raw.githubusercontent.com/' + REPO + '/';
 
 // Releases are moving to v<versionName> tags with an "ARIA v1.0.0" title.
@@ -93,7 +98,9 @@ module.exports = async function handler(req, res) {
   const usable = list.filter((rel) => rel && !rel.draft && rel.tag_name);
   const releases = [];
   for (const rel of usable) {
+    if (releases.length >= COUNT) break;
     const apk = (rel.assets || []).find((a) => /\.apk$/i.test(a.name || ''));
+    if (apk && DEBUG_ASSET.test(apk.name || '')) continue;
     let version = versionFromTag(rel.tag_name) || versionFromName(rel.name);
     // Only a published release is worth a second lookup; a debug or branch
     // build keeps its build-<run id> name and reads as that.

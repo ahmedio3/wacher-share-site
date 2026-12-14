@@ -307,8 +307,100 @@
   .sk-tag{width:118px;height:13px;border-radius:6px}
   .sk-meta{width:86px;height:10px;margin-top:8px;border-radius:5px}
   .sk-dl{width:38px;height:38px;border-radius:50%;flex:0 0 auto}
+  /* ── release details view ─────────────────────────────────────── */
+  .sheet-views{position:relative;display:flex;flex-direction:column;min-height:0;flex:1 1 auto}
+  .sheet-list-view{display:flex;flex-direction:column;min-height:0;flex:1 1 auto}
+  /* both views share one height while the detail is open, so the sheet does
+     not jump between the list and the panel */
+  .sheet.viewing-detail{height:80vh}
+  .sheet-detail-view{
+    position:absolute;inset:0;display:flex;flex-direction:column;min-height:0;
+    background:linear-gradient(180deg,#1d1d23 0%,#151519 58%,#121215 100%);
+    opacity:0;transform:translateY(18px);pointer-events:none;
+    transition:opacity .26s ease,transform .3s cubic-bezier(.22,.85,.25,1);
+  }
+  .sheet.viewing-detail .sheet-detail-view{opacity:1;transform:none;pointer-events:auto}
+  .detail-bar{display:flex;align-items:center;padding:2px 14px 0}
+  .detail-back{
+    display:inline-flex;align-items:center;gap:4px;
+    background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.09);
+    color:#e8e8ee;font-family:'IBM Plex Sans Arabic','Inter',sans-serif;
+    font-size:12.5px;line-height:1;padding:8px 12px 8px 9px;border-radius:99px;cursor:pointer;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .detail-back:active{background:rgba(255,255,255,.15)}
+  .detail-back:focus-visible{outline:2px solid rgba(124,166,255,.75);outline-offset:2px}
+  .detail-back svg{width:14px;height:14px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+  .detail-scroll{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;min-height:0;padding:14px 20px 10px}
+  .detail-scroll::-webkit-scrollbar{width:0;height:0;display:none}
+  .detail-ver{
+    margin:0;font-family:'Inter',-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
+    font-size:30px;font-weight:700;letter-spacing:-.03em;line-height:1.05;color:#f7f7fa;
+    unicode-bidi:isolate;
+  }
+  .detail-name{margin:6px 0 0;font-size:14px;font-weight:500;color:#b9b9c4;unicode-bidi:isolate}
+  .detail-badges{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 0}
+  .detail-badge{
+    display:inline-flex;align-items:center;gap:5px;
+    font-family:'IBM Plex Sans Arabic','Inter',sans-serif;
+    font-size:11px;font-weight:600;line-height:1;padding:6px 9px;border-radius:99px;
+    border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.05);color:#d3d3da;
+    direction:rtl;unicode-bidi:isolate;
+  }
+  .detail-badge svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+  .detail-badge.is-ok{color:#9FE3B0;background:rgba(95,208,126,.12);border-color:rgba(95,208,126,.26)}
+  .detail-badge.is-warn{color:#F0C987;background:rgba(227,184,110,.12);border-color:rgba(227,184,110,.3)}
+  .detail-meta{
+    display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:12px 0 0;
+    font-size:12px;line-height:1;color:var(--muted);font-variant-numeric:tabular-nums;
+  }
+  .detail-meta .dot{opacity:.5}
+  .detail-notes{margin:20px 0 0;font-size:13.5px;line-height:1.8;color:#d8d8df}
+  .note-h{
+    display:flex;align-items:center;gap:8px;margin:20px 0 10px;
+    font-size:13px;font-weight:600;color:#f1f1f5;
+  }
+  .detail-notes > .note-h:first-child{margin-top:0}
+  .note-h svg{width:15px;height:15px;stroke:#E3B86E;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
+  .note-p{margin:0 0 12px}
+  .note-list{margin:0 0 14px;padding-inline-start:20px}
+  .note-list li{margin:0 0 7px;padding-inline-start:2px}
+  .note-list li::marker{color:rgba(227,184,110,.85)}
+  .note-quote{
+    margin:0 0 14px;padding:10px 12px;border-inline-start:2px solid rgba(227,184,110,.5);
+    background:rgba(255,255,255,.04);border-radius:10px;color:#c9c9d2;font-size:12.5px;
+  }
+  .note-pre{
+    margin:0 0 14px;padding:12px;border-radius:12px;background:rgba(0,0,0,.35);
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;line-height:1.6;
+    color:#cfcfd8;overflow-x:auto;white-space:pre;
+  }
+  .note-code{
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;
+    background:rgba(255,255,255,.08);border-radius:5px;padding:1px 5px;color:#e6e6ee;
+  }
+  .detail-notes a{color:#AFC9FF;text-decoration:underline;text-underline-offset:3px}
+  .detail-foot{padding:10px 20px calc(14px + env(safe-area-inset-bottom));border-top:1px solid rgba(255,255,255,.08);background:rgba(18,18,21,.9)}
+  .detail-dl{
+    display:flex;align-items:center;justify-content:center;gap:8px;
+    height:46px;border-radius:14px;background:#3B4A6B;color:#fff;
+    font-family:'IBM Plex Sans Arabic','Inter',sans-serif;font-size:14px;font-weight:600;
+    text-decoration:none;-webkit-tap-highlight-color:transparent;
+    transition:filter .16s ease,transform .14s ease;
+  }
+  .detail-dl:active{filter:brightness(1.15);transform:scale(.99)}
+  .detail-dl svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+  .rel-more{
+    flex:0 0 auto;cursor:pointer;
+    font-family:'IBM Plex Sans Arabic','Inter',sans-serif;font-size:11.5px;line-height:1;
+    color:#d6d6de;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);
+    padding:8px 11px;border-radius:99px;-webkit-tap-highlight-color:transparent;
+    transition:background .16s ease;
+  }
+  .rel-more:active{background:rgba(255,255,255,.15)}
+  .rel-more:focus-visible{outline:2px solid rgba(124,166,255,.75);outline-offset:2px}
   @media (prefers-reduced-motion:reduce){
-    .sheet,.sheet-scrim,.sk-tag,.sk-meta,.sk-dl{transition:none;animation:none}
+    .sheet,.sheet-scrim,.sk-tag,.sk-meta,.sk-dl,.sheet-detail-view,.detail-dl{transition:none;animation:none}
   }
   [hidden]{display:none!important}
 </style>
@@ -344,8 +436,33 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
     </button>
   </div>
-  <p class="sheet-sub" id="sheetSub">آخر إصدارات ARIA — نزّل أي نسخة مباشرة</p>
-  <ul class="rel-list" id="relList" aria-busy="true"></ul>
+  <div class="sheet-views">
+    <div class="sheet-list-view" id="sheetListView">
+      <p class="sheet-sub" id="sheetSub">آخر إصدارات ARIA — نزّل أي نسخة مباشرة</p>
+      <ul class="rel-list" id="relList" aria-busy="true"></ul>
+    </div>
+    <div class="sheet-detail-view" id="detailView" aria-hidden="true">
+      <div class="detail-bar">
+        <button class="detail-back" id="detailBack" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+          <span>كل الإصدارات</span>
+        </button>
+      </div>
+      <div class="detail-scroll" id="detailScroll">
+        <p class="detail-ver" id="detailVer" dir="ltr"></p>
+        <h3 class="detail-name" id="detailName"></h3>
+        <div class="detail-badges" id="detailBadges"></div>
+        <p class="detail-meta" id="detailMeta"></p>
+        <div class="detail-notes" id="detailNotes" hidden></div>
+      </div>
+      <div class="detail-foot">
+        <a class="detail-dl" id="detailDl" href="#" rel="noopener">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10m0 0l-4-4m4 4l4-4M5 19h14"/></svg>
+          <span id="detailDlLabel">تحميل</span>
+        </a>
+      </div>
+    </div>
+  </div>
 </section>
 
 <script>
@@ -677,6 +794,18 @@ const INSTALL_URL = 'https://github.com/ahmedio3/wacher/releases/latest/download
     main.appendChild(meta);
     li.appendChild(main);
 
+    if (hasDetails(rel)) {
+      var more = document.createElement('button');
+      more.className = 'rel-more';
+      more.type = 'button';
+      more.textContent = 'تفاصيل';
+      more.setAttribute('aria-label', 'تفاصيل ' + (rel.version || rel.tag || 'الإصدار'));
+      more.addEventListener('click', (function (r) {
+        return function () { openDetail(r); };
+      })(rel));
+      li.appendChild(more);
+    }
+
     if (rel.downloadUrl) {
       var dl = document.createElement('a');
       dl.className = 'rel-dl';
@@ -751,6 +880,7 @@ const INSTALL_URL = 'https://github.com/ahmedio3/wacher/releases/latest/download
   function closeSheet() {
     if (!sheetIsOpen) return;
     sheetIsOpen = false;
+    closeDetail();
     sheet.classList.remove('open');
     sheetScrim.classList.remove('open');
     sheet.style.transform = '';
@@ -765,11 +895,302 @@ const INSTALL_URL = 'https://github.com/ahmedio3/wacher/releases/latest/download
     }
   }
 
+  // ── release details ──────────────────────────────────────────────
+  // Facts come from the release itself: the version from its tag/title, the
+  // notes from its body, the labels from its prerelease flag and its semver.
+  // Nothing about a release is stored here.
+  var sheetTitleEl = document.getElementById('sheetTitle');
+  var detailView   = document.getElementById('detailView');
+  var detailScroll = document.getElementById('detailScroll');
+  var detailVer    = document.getElementById('detailVer');
+  var detailName   = document.getElementById('detailName');
+  var detailBadges = document.getElementById('detailBadges');
+  var detailMeta   = document.getElementById('detailMeta');
+  var detailNotes  = document.getElementById('detailNotes');
+  var detailDl     = document.getElementById('detailDl');
+  var detailDlLabel = document.getElementById('detailDlLabel');
+  var detailBack   = document.getElementById('detailBack');
+  var detailIsOpen = false;
+
+  function versionParts(v) {
+    var m = String(v || '').replace(/^v/i, '').match(/^(\d+)\.(\d+)(?:\.(\d+))?/);
+    return m ? [+m[1], +m[2], +(m[3] || 0)] : null;
+  }
+
+  // Details start at 1.0.0. Anything older keeps its row and its download and
+  // simply has no panel. A two-part "v1.0" is an older build, not 1.0.0, so it
+  // needs a full three-part version to get a panel at all.
+  function hasDetails(rel) {
+    var raw = String((rel && rel.version) || '').replace(/^v/i, '');
+    if (!/^\d+\.\d+\.\d+/.test(raw)) return false;
+    var p = versionParts(raw);
+    return !!p && p[0] >= 1;
+  }
+
+  function kindLabel(v) {
+    var p = versionParts(v);
+    if (!p) return '';
+    if (p[2] > 0) return 'إصلاح';
+    if (p[1] > 0) return 'إصدار فرعي';
+    return 'إصدار رئيسي';
+  }
+
+  function cairoClock(dt) {
+    try {
+      var parts = new Intl.DateTimeFormat('en-GB', {
+        hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Africa/Cairo'
+      }).formatToParts(dt);
+      var h = -1, mn = 0;
+      for (var i = 0; i < parts.length; i++) {
+        if (parts[i].type === 'hour') h = parseInt(parts[i].value, 10);
+        else if (parts[i].type === 'minute') mn = parseInt(parts[i].value, 10);
+      }
+      if (h >= 0) {
+        var suffix = h < 12 ? 'ص' : 'م';
+        var h12 = h % 12; if (!h12) h12 = 12;
+        return h12 + ':' + (mn < 10 ? '0' : '') + mn + ' ' + suffix;
+      }
+    } catch (e) { /* fall through */ }
+    return '';
+  }
+
+  var SVG_NS = 'http://www.w3.org/2000/svg';
+  var NOTE_ICONS = {
+    spark: 'M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9L12 17.5l-1.9-5.1L5 10.5l5.1-1.9L12 3.5Z',
+    bug: 'M8 9a4 4 0 0 1 8 0v5a4 4 0 0 1-8 0V9Zm-3 2h3m8 0h3M5 16h3m8 0h3M12 5V3',
+    gauge: 'M4 15a8 8 0 1 1 16 0M12 15l4.2-4.6',
+    check: 'M5 12.5l4.2 4.2L19 7',
+    tag: 'M4 11.5V5.5A1.5 1.5 0 0 1 5.5 4h6L20 12.5 12.5 20 4 11.5Zm3-4.5h.01'
+  };
+
+  function svgIcon(name) {
+    var svg = document.createElementNS(SVG_NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('aria-hidden', 'true');
+    var path = document.createElementNS(SVG_NS, 'path');
+    path.setAttribute('d', NOTE_ICONS[name] || NOTE_ICONS.tag);
+    svg.appendChild(path);
+    return svg;
+  }
+
+  // Which icon a note heading gets, read off the heading's own words.
+  function iconForHeading(text) {
+    var t = String(text || '').toLowerCase();
+    if (/إصلاح|اصلاح|عطل|خطأ|باج|fix|bug|hotfix/.test(t)) return 'bug';
+    if (/جديد|أضفنا|اضفنا|ميزة|feature|new|added|whats new/.test(t)) return 'spark';
+    if (/تحسين|أداء|اداء|performance|improve|تغيير|change|update/.test(t)) return 'gauge';
+    return 'tag';
+  }
+
+  // Inline markdown → DOM. Everything is text nodes and elements built here;
+  // the release body is never handed to innerHTML.
+  function appendInline(text, host) {
+    var src = String(text == null ? '' : text);
+    var re = /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|(https?:\/\/[^\s<>()]+)|\*\*([^*]+)\*\*|`([^`]+)`|\*([^*]+)\*/g;
+    var last = 0, m;
+    while ((m = re.exec(src))) {
+      if (m.index > last) host.appendChild(document.createTextNode(src.slice(last, m.index)));
+      if (m[1] !== undefined) {
+        var a = document.createElement('a');
+        a.href = m[2]; a.target = '_blank'; a.rel = 'noopener';
+        a.textContent = m[1];
+        host.appendChild(a);
+      } else if (m[3] !== undefined) {
+        var a2 = document.createElement('a');
+        a2.href = m[3]; a2.target = '_blank'; a2.rel = 'noopener';
+        a2.textContent = m[3];
+        host.appendChild(a2);
+      } else if (m[4] !== undefined) {
+        var strong = document.createElement('strong');
+        strong.textContent = m[4];
+        host.appendChild(strong);
+      } else if (m[5] !== undefined) {
+        var code = document.createElement('code');
+        code.className = 'note-code';
+        code.textContent = m[5];
+        host.appendChild(code);
+      } else if (m[6] !== undefined) {
+        var em = document.createElement('em');
+        em.textContent = m[6];
+        host.appendChild(em);
+      }
+      last = re.lastIndex;
+    }
+    if (last < src.length) host.appendChild(document.createTextNode(src.slice(last)));
+  }
+
+  // Renders the release body: headings, lists, quotes, code and paragraphs.
+  // An empty or link-only body simply produces what it has, and an empty body
+  // hides the section instead of leaving a heading with nothing under it.
+  function renderNotes(md, host) {
+    host.textContent = '';
+    var lines = String(md || '').replace(/\r\n?/g, '\n').split('\n');
+    var para = [], list = null, listTag = '', fence = null, produced = false;
+
+    function flushPara() {
+      if (!para.length) return;
+      var p = document.createElement('p');
+      p.className = 'note-p';
+      appendInline(para.join(' '), p);
+      host.appendChild(p);
+      para = [];
+      produced = true;
+    }
+    function flushList() {
+      if (!list) return;
+      host.appendChild(list);
+      list = null;
+      produced = true;
+    }
+
+    for (var i = 0; i < lines.length; i++) {
+      var raw = lines[i], line = raw.trim();
+
+      if (fence) {
+        if (/^```/.test(line)) { host.appendChild(fence); fence = null; produced = true; }
+        else fence.textContent += (fence.textContent ? '\n' : '') + raw;
+        continue;
+      }
+      if (/^```/.test(line)) {
+        flushPara(); flushList();
+        fence = document.createElement('pre');
+        fence.className = 'note-pre';
+        continue;
+      }
+      if (!line) { flushPara(); flushList(); continue; }
+      if (/^(-{3,}|\*{3,}|_{3,})$/.test(line)) { flushPara(); flushList(); continue; }
+
+      var heading = line.match(/^#{1,6}\s+(.*)$/);
+      if (heading) {
+        flushPara(); flushList();
+        var wrap = document.createElement('div');
+        wrap.className = 'note-h';
+        wrap.appendChild(svgIcon(iconForHeading(heading[1])));
+        var label = document.createElement('span');
+        appendInline(heading[1], label);
+        wrap.appendChild(label);
+        host.appendChild(wrap);
+        produced = true;
+        continue;
+      }
+
+      var bullet = line.match(/^[-*+]\s+(.*)$/);
+      var numbered = line.match(/^\d+[.)]\s+(.*)$/);
+      if (bullet || numbered) {
+        flushPara();
+        var tag = numbered ? 'ol' : 'ul';
+        if (!list || listTag !== tag) { flushList(); list = document.createElement(tag); list.className = 'note-list'; listTag = tag; }
+        var item = document.createElement('li');
+        appendInline((bullet || numbered)[1], item);
+        list.appendChild(item);
+        continue;
+      }
+
+      var quote = line.match(/^>\s?(.*)$/);
+      if (quote) {
+        flushPara(); flushList();
+        var q = document.createElement('p');
+        q.className = 'note-quote';
+        appendInline(quote[1], q);
+        host.appendChild(q);
+        produced = true;
+        continue;
+      }
+
+      flushList();
+      para.push(line);
+    }
+    if (fence) { host.appendChild(fence); produced = true; }
+    flushPara(); flushList();
+    host.hidden = !produced;
+  }
+
+  function detailBadge(text, kind, iconName) {
+    var el = document.createElement('span');
+    el.className = 'detail-badge' + (kind ? ' ' + kind : '');
+    if (iconName) el.appendChild(svgIcon(iconName));
+    var span = document.createElement('span');
+    span.textContent = text;
+    el.appendChild(span);
+    return el;
+  }
+
+  function openDetail(rel) {
+    if (!rel) return;
+    detailVer.textContent = rel.version || rel.tag || '';
+    // The release title usually repeats the version ("ARIA v1.0.0"): drop the
+    // version from it so the panel does not say it twice.
+    var shownName = String(rel.name || '').trim();
+    if (shownName && rel.version) {
+      var escaped = rel.version.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      var stripped = shownName.replace(new RegExp('\\s*' + escaped + '\\s*$', 'i'), '').trim();
+      shownName = stripped;
+    }
+    if (shownName === rel.tag) shownName = '';
+    detailName.textContent = shownName;
+    detailName.hidden = !shownName;
+
+    detailBadges.textContent = '';
+    detailBadges.appendChild(detailBadge(
+      rel.prerelease ? 'نسخة تجريبية' : 'إصدار رسمي',
+      rel.prerelease ? 'is-warn' : 'is-ok',
+      rel.prerelease ? 'spark' : 'check'
+    ));
+    var kind = kindLabel(rel.version);
+    if (kind) detailBadges.appendChild(detailBadge(kind, '', 'tag'));
+
+    detailMeta.textContent = '';
+    var when = rel.publishedAt ? new Date(rel.publishedAt) : null;
+    if (when && !isNaN(when.getTime())) {
+      detailMeta.appendChild(document.createTextNode(cairoDate(when)));
+      var clock = cairoClock(when);
+      if (clock) {
+        var sepT = document.createElement('span');
+        sepT.className = 'dot'; sepT.textContent = '·';
+        detailMeta.appendChild(sepT);
+        var clockEl = document.createElement('span');
+        clockEl.dir = 'ltr';
+        clockEl.textContent = clock;
+        detailMeta.appendChild(clockEl);
+      }
+    }
+    var size = sizeText(rel.sizeBytes);
+    if (size) {
+      var sepS = document.createElement('span');
+      sepS.className = 'dot'; sepS.textContent = '·';
+      detailMeta.appendChild(sepS);
+      detailMeta.appendChild(document.createTextNode(size));
+    }
+
+    renderNotes(rel.notes || '', detailNotes);
+
+    detailDl.href = rel.downloadUrl || '';
+    detailDlLabel.textContent = 'تحميل ' + (rel.version || rel.tag || 'الإصدار');
+
+    detailScroll.scrollTop = 0;
+    detailIsOpen = true;
+    sheetTitleEl.textContent = 'تفاصيل الإصدار';
+    detailView.setAttribute('aria-hidden', 'false');
+    sheet.classList.add('viewing-detail');
+  }
+
+  function closeDetail() {
+    if (!detailIsOpen) return;
+    detailIsOpen = false;
+    sheet.classList.remove('viewing-detail');
+    detailView.setAttribute('aria-hidden', 'true');
+    sheetTitleEl.textContent = 'الإصدارات';
+  }
+
+  if (detailBack) detailBack.addEventListener('click', closeDetail);
+
   if (releasesOpenBtn) releasesOpenBtn.addEventListener('click', openSheet);
   sheetClose.addEventListener('click', closeSheet);
   sheetScrim.addEventListener('click', closeSheet);
   document.addEventListener('keydown', function (e) {
-    if (sheetIsOpen && (e.key === 'Escape' || e.key === 'Esc')) closeSheet();
+    if (!sheetIsOpen || (e.key !== 'Escape' && e.key !== 'Esc')) return;
+    if (detailIsOpen) closeDetail();
+    else closeSheet();
   });
 
   // swipe down to dismiss, from the handle or the header

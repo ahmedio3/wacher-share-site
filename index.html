@@ -201,14 +201,107 @@
     .release-line .rl-sep{display:none}
     .release-line .rl-tag{flex:0 0 100%}
   }
-  .releases-line a{
+  .releases-line a,.releases-line button{
     color:rgba(245,245,247,.45);
     text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px;
     padding:2px 6px;border-radius:6px;
     transition:color .2s ease,background .2s ease;
     -webkit-tap-highlight-color:transparent;
   }
-  .releases-line a:active{color:#cfcfd6;background:rgba(255,255,255,.08)}
+  .releases-line button{
+    font-family:inherit;font-size:12px;line-height:1;background:none;border:0;cursor:pointer;
+  }
+  .releases-line a:active,.releases-line button:active{color:#cfcfd6;background:rgba(255,255,255,.08)}
+
+  /* ── releases sheet ───────────────────────────────────────────── */
+  .sheet-scrim{
+    position:fixed;inset:0;z-index:20;
+    background:rgba(0,0,0,.58);
+    -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);
+    opacity:0;transition:opacity .3s ease;
+  }
+  .sheet-scrim.open{opacity:1}
+  .sheet{
+    position:fixed;left:0;right:0;bottom:0;z-index:21;
+    margin:0 auto;max-width:440px;
+    display:flex;flex-direction:column;max-height:80vh;
+    border-radius:26px 26px 0 0;
+    background:linear-gradient(180deg,#1d1d23 0%,#151519 58%,#121215 100%);
+    border-top:1px solid rgba(255,255,255,.12);
+    box-shadow:0 -24px 70px -24px rgba(0,0,0,.95), inset 0 1px 0 rgba(255,255,255,.06);
+    transform:translateY(100%);
+    transition:transform .36s cubic-bezier(.22,.85,.25,1);
+    padding-bottom:calc(8px + env(safe-area-inset-bottom));
+    will-change:transform;
+  }
+  .sheet.open{transform:translateY(0)}
+  .sheet.dragging{transition:none}
+  .sheet-grab{display:flex;justify-content:center;padding:10px 0 4px;touch-action:none;cursor:grab}
+  .sheet-grab span{width:38px;height:4px;border-radius:99px;background:rgba(255,255,255,.22)}
+  .sheet-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 20px 0;touch-action:none}
+  .sheet-head h2{font-size:17px;font-weight:600;letter-spacing:-.01em}
+  .sheet-close{
+    width:32px;height:32px;border-radius:50%;flex:0 0 auto;
+    display:grid;place-items:center;border:0;cursor:pointer;
+    background:rgba(255,255,255,.08);color:#f5f5f7;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .sheet-close:active{background:rgba(255,255,255,.16)}
+  .sheet-close svg{width:14px;height:14px;stroke:currentColor;stroke-width:2;stroke-linecap:round;fill:none}
+  .sheet-sub{margin:4px 20px 12px;font-size:12px;line-height:1.45;color:var(--muted)}
+  .rel-list{
+    list-style:none;margin:0;padding:0 10px 4px;
+    overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+  }
+  .rel-row{position:relative;display:flex;align-items:center;gap:12px;padding:13px 10px;border-radius:16px}
+  .rel-row + .rel-row::before{
+    content:"";position:absolute;inset-inline:12px;top:0;height:1px;background:rgba(255,255,255,.07);
+  }
+  .rel-main{flex:1;min-width:0;text-align:start}
+  .rel-tag{
+    display:flex;align-items:center;gap:8px;
+    font-family:'Inter',-apple-system,BlinkMacSystemFont,'SF Pro Text',system-ui,sans-serif;
+    font-size:14px;font-weight:600;letter-spacing:-.01em;color:#f5f5f7;
+    direction:ltr;unicode-bidi:isolate;
+  }
+  .rel-badge{
+    font-family:'IBM Plex Sans Arabic','Inter',sans-serif;
+    font-size:10px;font-weight:600;line-height:1;
+    color:#AFC9FF;background:rgba(124,166,255,.16);
+    border:1px solid rgba(124,166,255,.24);
+    padding:4px 7px;border-radius:99px;direction:rtl;unicode-bidi:isolate;
+  }
+  .rel-meta{
+    margin-top:5px;display:flex;align-items:center;gap:6px;
+    font-size:11.5px;line-height:1;color:var(--muted);
+    font-variant-numeric:tabular-nums;
+  }
+  .rel-meta .dot{opacity:.5}
+  .rel-dl{
+    width:38px;height:38px;border-radius:50%;flex:0 0 auto;
+    display:grid;place-items:center;
+    background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.09);
+    color:#f5f5f7;text-decoration:none;
+    -webkit-tap-highlight-color:transparent;
+    transition:background .18s ease,transform .15s ease;
+  }
+  .rel-dl:active{background:rgba(255,255,255,.16);transform:scale(.94)}
+  .rel-dl svg{width:17px;height:17px;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;fill:none}
+  .rel-empty{padding:26px 16px 30px;text-align:center;font-size:13px;line-height:1.7;color:var(--muted)}
+  .rel-empty a{color:#AFC9FF;text-decoration:underline;text-underline-offset:3px}
+  /* skeleton rows keep a loaded row's exact geometry */
+  .sk-tag,.sk-meta,.sk-dl{
+    display:block;
+    background:linear-gradient(90deg,var(--sk) 25%,var(--sk-hi) 37%,var(--sk) 63%);
+    background-size:400% 100%;
+    animation:shimmer 1.4s ease-in-out infinite;
+  }
+  .sk-tag{width:118px;height:13px;border-radius:6px}
+  .sk-meta{width:86px;height:10px;margin-top:8px;border-radius:5px}
+  .sk-dl{width:38px;height:38px;border-radius:50%;flex:0 0 auto}
+  @media (prefers-reduced-motion:reduce){
+    .sheet,.sheet-scrim,.sk-tag,.sk-meta,.sk-dl{transition:none;animation:none}
+  }
   [hidden]{display:none!important}
 </style>
 </head>
@@ -231,8 +324,21 @@
   <a id="openBtn" class="btn" href="#" rel="nofollow">افتح في التطبيق</a>
   <p class="release-line" id="releaseLine" hidden></p>
   <p class="install-line" id="installLine"><span>مش عندك التطبيق؟</span><a id="installLink" href="https://github.com/ahmedio3/wacher/releases" target="_blank" rel="noopener">حمّله من هنا</a></p>
-  <p class="releases-line"><a href="https://github.com/ahmedio3/wacher/releases" target="_blank" rel="noopener">عرض جميع الإصدارات</a></p>
+  <p class="releases-line"><button class="releases-open" id="releasesOpen" type="button" aria-haspopup="dialog">عرض جميع الإصدارات</button></p>
 </main>
+
+<div class="sheet-scrim" id="sheetScrim" hidden></div>
+<section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" aria-describedby="sheetSub" hidden>
+  <div class="sheet-grab" id="sheetGrab" aria-hidden="true"><span></span></div>
+  <div class="sheet-head">
+    <h2 id="sheetTitle">الإصدارات</h2>
+    <button class="sheet-close" id="sheetClose" type="button" aria-label="إغلاق">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+  <p class="sheet-sub" id="sheetSub">آخر إصدارات ARIA — نزّل أي نسخة مباشرة</p>
+  <ul class="rel-list" id="relList" aria-busy="true"></ul>
+</section>
 
 <script>
 /* ===== APP IDENTITY — هوية التطبيق كلها في مكان واحد ===== */
@@ -472,6 +578,214 @@ const INSTALL_URL = 'https://github.com/ahmedio3/wacher/releases/latest/download
       }, 1800);
     });
   }
+
+  /* ── releases sheet ─────────────────────────────────────────────── */
+  var sheet      = document.getElementById('sheet');
+  var sheetScrim = document.getElementById('sheetScrim');
+  var sheetClose = document.getElementById('sheetClose');
+  var sheetGrab  = document.getElementById('sheetGrab');
+  var relList    = document.getElementById('relList');
+  var releasesOpenBtn = document.getElementById('releasesOpen');
+  var releasesData = null;      // resolved once per page view
+  var sheetIsOpen  = false;
+  var focusBefore  = null;
+
+  function sizeText(bytes) {
+    if (!bytes) return '';
+    var mb = bytes / 1048576;
+    return mb >= 1 ? mb.toFixed(2) + ' ميجا' : Math.round(bytes / 1024) + ' كيلو';
+  }
+
+  function skeletonRows(n) {
+    relList.textContent = '';
+    for (var i = 0; i < n; i++) {
+      var li = document.createElement('li');
+      li.className = 'rel-row sk-row';
+      var main = document.createElement('div');
+      main.className = 'rel-main';
+      var t = document.createElement('span'); t.className = 'sk-tag';
+      var m = document.createElement('span'); m.className = 'sk-meta';
+      main.appendChild(t); main.appendChild(m);
+      var d = document.createElement('span'); d.className = 'sk-dl';
+      li.appendChild(main); li.appendChild(d);
+      relList.appendChild(li);
+    }
+  }
+
+  function downloadGlyph() {
+    var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('aria-hidden', 'true');
+    var path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', 'M12 4v10m0 0l-4-4m4 4l4-4M5 19h14');
+    svg.appendChild(path);
+    return svg;
+  }
+
+  function releaseRow(rel, isLatest) {
+    var li = document.createElement('li');
+    li.className = 'rel-row';
+
+    var main = document.createElement('div');
+    main.className = 'rel-main';
+
+    var tagWrap = document.createElement('div');
+    tagWrap.className = 'rel-tag';
+    var tag = document.createElement('span');
+    tag.dir = 'ltr';
+    tag.textContent = rel.tag || '';
+    tagWrap.appendChild(tag);
+    if (isLatest) {
+      var badge = document.createElement('span');
+      badge.className = 'rel-badge';
+      badge.textContent = 'الأحدث';
+      tagWrap.appendChild(badge);
+    }
+
+    var meta = document.createElement('div');
+    meta.className = 'rel-meta';
+    var when = rel.publishedAt ? new Date(rel.publishedAt) : null;
+    if (when && !isNaN(when.getTime())) meta.appendChild(document.createTextNode(cairoDate(when)));
+    var size = sizeText(rel.sizeBytes);
+    if (size) {
+      var d1 = document.createElement('span'); d1.className = 'dot'; d1.textContent = '·';
+      meta.appendChild(d1);
+      meta.appendChild(document.createTextNode(size));
+    }
+    if (rel.asset) {
+      var d2 = document.createElement('span'); d2.className = 'dot'; d2.textContent = '·';
+      var asset = document.createElement('span');
+      asset.dir = 'ltr';
+      asset.textContent = rel.asset;
+      meta.appendChild(d2);
+      meta.appendChild(asset);
+    }
+
+    main.appendChild(tagWrap);
+    main.appendChild(meta);
+    li.appendChild(main);
+
+    if (rel.downloadUrl) {
+      var dl = document.createElement('a');
+      dl.className = 'rel-dl';
+      dl.href = rel.downloadUrl;
+      dl.rel = 'noopener';
+      dl.setAttribute('aria-label', 'تحميل ' + (rel.tag || 'الإصدار'));
+      dl.appendChild(downloadGlyph());
+      li.appendChild(dl);
+    }
+    return li;
+  }
+
+  function renderReleases(list) {
+    relList.textContent = '';
+    if (!list || !list.length) {
+      var li = document.createElement('li');
+      li.className = 'rel-empty';
+      li.appendChild(document.createTextNode('مش قادر أجيب الإصدارات دلوقتي. '));
+      var a = document.createElement('a');
+      a.href = 'https://github.com/ahmedio3/wacher/releases';
+      a.target = '_blank';
+      a.rel = 'noopener';
+      a.textContent = 'افتحها على GitHub';
+      li.appendChild(a);
+      relList.appendChild(li);
+      return;
+    }
+    for (var i = 0; i < list.length; i++) {
+      relList.appendChild(releaseRow(list[i], i === 0));
+    }
+  }
+
+  function loadReleases() {
+    if (releasesData) { renderReleases(releasesData); return; }
+    skeletonRows(4);
+    relList.setAttribute('aria-busy', 'true');
+    var ctrl = window.AbortController ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 7000);
+    fetch('/api/releases', ctrl ? { signal: ctrl.signal } : undefined)
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        releasesData = (d && d.ok && d.releases) || [];
+        renderReleases(releasesData);
+      })
+      .catch(function () { releasesData = []; renderReleases([]); })
+      .then(function () {
+        clearTimeout(timer);
+        relList.setAttribute('aria-busy', 'false');
+      });
+  }
+
+  function openSheet() {
+    if (sheetIsOpen) return;
+    sheetIsOpen = true;
+    focusBefore = document.activeElement;
+    sheetScrim.hidden = false;
+    sheet.hidden = false;
+    void sheet.offsetHeight;              // let the closed state paint first
+    sheetScrim.classList.add('open');
+    sheet.classList.add('open');
+    document.documentElement.style.overflow = 'hidden';
+    try { sheetClose.focus({ preventScroll: true }); } catch (e) { sheetClose.focus(); }
+    loadReleases();
+  }
+
+  function closeSheet() {
+    if (!sheetIsOpen) return;
+    sheetIsOpen = false;
+    sheet.classList.remove('open');
+    sheetScrim.classList.remove('open');
+    sheet.style.transform = '';
+    document.documentElement.style.overflow = '';
+    setTimeout(function () {
+      if (sheetIsOpen) return;
+      sheet.hidden = true;
+      sheetScrim.hidden = true;
+    }, 380);
+    if (focusBefore && focusBefore.focus) {
+      try { focusBefore.focus({ preventScroll: true }); } catch (e) { focusBefore.focus(); }
+    }
+  }
+
+  if (releasesOpenBtn) releasesOpenBtn.addEventListener('click', openSheet);
+  sheetClose.addEventListener('click', closeSheet);
+  sheetScrim.addEventListener('click', closeSheet);
+  document.addEventListener('keydown', function (e) {
+    if (sheetIsOpen && (e.key === 'Escape' || e.key === 'Esc')) closeSheet();
+  });
+
+  // swipe down to dismiss, from the handle or the header
+  (function () {
+    var startY = 0, dy = 0, dragging = false, startedAt = 0;
+    function down(e) {
+      if (!sheetIsOpen) return;
+      dragging = true;
+      startY = e.clientY;
+      dy = 0;
+      startedAt = Date.now();
+      sheet.classList.add('dragging');
+    }
+    function move(e) {
+      if (!dragging) return;
+      dy = Math.max(0, e.clientY - startY);
+      sheet.style.transform = 'translateY(' + dy + 'px)';
+    }
+    function up() {
+      if (!dragging) return;
+      dragging = false;
+      sheet.classList.remove('dragging');
+      sheet.style.transform = '';
+      var flicked = dy > 40 && (Date.now() - startedAt) < 260;
+      if (dy > 110 || flicked) closeSheet();
+    }
+    [sheetGrab, document.querySelector('.sheet-head')].forEach(function (el) {
+      if (!el) return;
+      el.addEventListener('pointerdown', down);
+      el.addEventListener('pointermove', move);
+      el.addEventListener('pointerup', up);
+      el.addEventListener('pointercancel', up);
+    });
+  })();
 })();
 </script>
 </body>

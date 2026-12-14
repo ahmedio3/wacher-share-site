@@ -535,11 +535,13 @@ const INSTALL_URL = 'https://github.com/ahmedio3/wacher/releases/latest/download
           releaseLine.appendChild(sizeSep);
           releaseLine.appendChild(document.createTextNode(sizeText));
         }
-        if (d.tag) {
-          // The tag is Latin inside an Arabic line: isolate it so the bidi
-          // order stays readable.
-          // The separator rides with the tag so both disappear together on
-          // narrow screens; it is its own node because the tag is LTR-isolated.
+        // The app version when the release knows one, the build tag when it
+        // does not, so the line never goes blank and never invents a version.
+        var label = d.version || d.tag;
+        if (label) {
+          // Latin inside an Arabic line: isolate it so the bidi order stays
+          // readable. The separator rides with the label so both disappear
+          // together on narrow screens.
           var sepEl = document.createElement('span');
           sepEl.className = 'rl-sep';
           sepEl.setAttribute('aria-hidden', 'true');
@@ -548,7 +550,7 @@ const INSTALL_URL = 'https://github.com/ahmedio3/wacher/releases/latest/download
           var tagEl = document.createElement('span');
           tagEl.className = 'rl-tag';
           tagEl.setAttribute('dir', 'ltr');
-          tagEl.textContent = d.tag;
+          tagEl.textContent = label;
           releaseLine.appendChild(tagEl);
         }
       })
@@ -641,7 +643,9 @@ const INSTALL_URL = 'https://github.com/ahmedio3/wacher/releases/latest/download
     tagWrap.className = 'rel-tag';
     var tag = document.createElement('span');
     tag.dir = 'ltr';
-    tag.textContent = rel.tag || '';
+    // Version first: "v1.0.0" says more than build-49270622703. A release
+    // without a version keeps its tag, so nothing is ever blank.
+    tag.textContent = rel.version || rel.tag || '';
     tagWrap.appendChild(tag);
     if (isLatest) {
       var badge = document.createElement('span');
@@ -678,7 +682,7 @@ const INSTALL_URL = 'https://github.com/ahmedio3/wacher/releases/latest/download
       dl.className = 'rel-dl';
       dl.href = rel.downloadUrl;
       dl.rel = 'noopener';
-      dl.setAttribute('aria-label', 'تحميل ' + (rel.tag || 'الإصدار'));
+      dl.setAttribute('aria-label', 'تحميل ' + (rel.version || rel.tag || 'الإصدار'));
       dl.appendChild(downloadGlyph());
       li.appendChild(dl);
     }
@@ -700,8 +704,14 @@ const INSTALL_URL = 'https://github.com/ahmedio3/wacher/releases/latest/download
       relList.appendChild(li);
       return;
     }
+    // "الأحدث" belongs to the newest published release, not to the newest
+    // row: debug builds go out as prereleases and sit above it.
+    var latestIdx = 0;
+    for (var j = 0; j < list.length; j++) {
+      if (!list[j].prerelease) { latestIdx = j; break; }
+    }
     for (var i = 0; i < list.length; i++) {
-      relList.appendChild(releaseRow(list[i], i === 0));
+      relList.appendChild(releaseRow(list[i], i === latestIdx));
     }
   }
 

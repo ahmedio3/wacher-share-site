@@ -66,12 +66,17 @@ async function versionFromBuildFile(tag, ms) {
   return version;
 }
 
-// Publish time decides the order and which release is newest. A version number
-// cannot: 1.0.51 reads as newer than 1.0.7 numerically, and GitHub's own list
-// order is not reliable here either (it returned v1.0.51 above a later v1.0.7).
-function publishedMs(rel) {
-  const t = Date.parse(rel.published_at || rel.created_at || '');
-  return isNaN(t) ? 0 : t;
+// The version decides the order, read as one decimal number from its first
+// digit to its last: 1.0.7 is 1.07, 1.0.51 is 1.051, 1.1.0 is 1.10. So 1.0.7
+// is newer than 1.0.51, and 1.1.0 is newer than both. Not publish date, and
+// not GitHub's list order (it returned v1.0.51 above a later v1.0.7).
+function versionRank(rel) {
+  const raw = String((rel && (rel.version || rel.tag || rel.tag_name)) || '');
+  const m = raw.match(/^v?(\d+(?:\.\d+)+)/);
+  // A tag with no dotted version is not comparable; it sorts to the bottom.
+  if (!m) return -1;
+  const digits = m[1].replace(/\./g, '');
+  return digits.length > 1 ? parseFloat(digits.slice(0, 1) + '.' + digits.slice(1)) : parseFloat(digits);
 }
 
 function json(res, status, body, seconds) {
@@ -103,11 +108,11 @@ module.exports = async function handler(req, res) {
 
   if (!Array.isArray(list)) return json(res, 200, { ok: false, releases: [] }, 30);
 
-  // Newest first by publish time, before anything is dropped, so the rows the
-  // sheet shows are always the ten most recent releases, in the right order.
+  // Newest first by version, before anything is dropped, so the rows the sheet
+  // shows are always the ten newest releases, in the right order.
   const usable = list
     .filter((rel) => rel && !rel.draft && rel.tag_name)
-    .sort((a, b) => publishedMs(b) - publishedMs(a));
+    .sort((a, b) => versionRank(b) - versionRank(a));
   const releases = [];
   for (const rel of usable) {
     if (releases.length >= COUNT) break;

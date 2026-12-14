@@ -467,7 +467,7 @@
   </div>
   <a id="openBtn" class="btn" href="#" rel="nofollow">افتح في التطبيق</a>
   <p class="release-line" id="releaseLine" hidden><span class="rl-sk" aria-hidden="true"><span class="rl-sk-bar is-wide"></span><span class="rl-sk-bar is-narrow"></span></span></p>
-  <p class="install-line" id="installLine"><span>مش عندك التطبيق؟</span><a id="installLink" href="https://github.com/ahmedio3/wacher/releases" target="_blank" rel="noopener">حمّله من هنا</a></p>
+  <p class="install-line" id="installLine"><span>مش عندك التطبيق؟</span><a id="installLink" href="/" target="_blank" rel="noopener">حمّله من هنا</a></p>
   <p class="releases-line"><button class="releases-open" id="releasesOpen" type="button" aria-haspopup="dialog">عرض جميع الإصدارات</button></p>
 </main>
 
@@ -643,7 +643,9 @@ const INSTALL_URL = 'https://github.com/ahmedio3/wacher/releases/latest/download
   }
 
   function applyInstallUrl() {
-    installLink.href = installUrl;
+    // "حمّله من هنا" opens the site's install page, not the APK: the download
+    // starts from there, behind the install button.
+    installLink.href = '/';
     btn.href = isInstallPage ? installUrl : intentUrlFor(installUrl);
   }
 

@@ -42,7 +42,7 @@ module.exports = async function handler(req, res) {
       return {
         tag: rel.tag_name,
         publishedAt: rel.published_at || '',
-        sizeBytes: apk ? apk.size_bytes || 0 : 0,
+        sizeBytes: apk ? Number(apk.size) || 0 : 0,
         asset: apk ? apk.name : '',
         downloadUrl: apk
           ? 'https://github.com/' + REPO + '/releases/download/' +

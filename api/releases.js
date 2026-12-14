@@ -5,6 +5,54 @@
 const REPO = 'ahmedio3/wacher';
 const COUNT = 10;
 const GH = 'https://api.github.com/repos/' + REPO + '/releases?per_page=' + COUNT;
+const RAW = 'https://raw.githubusercontent.com/' + REPO + '/';
+
+// Releases are moving to v<versionName> tags with an "ARIA v1.0.0" title.
+// build-<run id> tags carry no dots, so they can never be read as a version.
+const TAG_VERSION = /^v?(\d+(?:\.\d+){1,3}(?:[-+][0-9A-Za-z.-]+)?)$/;
+const NAME_VERSION = /(?:^|[^0-9A-Za-z.])v?(\d+(?:\.\d+){1,3}(?:[-+][0-9A-Za-z.-]+)?)(?![0-9A-Za-z.])/;
+
+function versionFromTag(tag) {
+  const m = String(tag || '').trim().match(TAG_VERSION);
+  return m ? 'v' + m[1] : '';
+}
+
+function versionFromName(name) {
+  const m = String(name || '').match(NAME_VERSION);
+  return m ? 'v' + m[1] : '';
+}
+
+// Older releases were tagged build-<run id> before the version went into the
+// tag. Their version is still knowable: it is the versionName in the app's
+// build file at that tag. Kept in memory so a warm function does not refetch.
+const buildFileCache = new Map();
+
+async function versionFromBuildFile(tag, ms) {
+  const key = String(tag || '');
+  if (!key) return '';
+  const hit = buildFileCache.get(key);
+  if (hit && Date.now() - hit.at < 10 * 60 * 1000) return hit.version;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), ms || 2500);
+  let version = '';
+  try {
+    const r = await fetch(RAW + encodeURIComponent(key) + '/app/build.gradle.kts', {
+      signal: ctrl.signal,
+      headers: { 'user-agent': 'aria-share-site' }
+    });
+    if (r.ok) {
+      const text = await r.text();
+      const m = text.match(/versionName\s*=\s*"([^"]+)"/);
+      if (m) version = 'v' + m[1].trim();
+    }
+  } catch (e) {
+    version = '';
+  } finally {
+    clearTimeout(timer);
+  }
+  buildFileCache.set(key, { version: version, at: Date.now() });
+  return version;
+}
 
 function json(res, status, body, seconds) {
   res.statusCode = status;
@@ -35,21 +83,29 @@ module.exports = async function handler(req, res) {
 
   if (!Array.isArray(list)) return json(res, 200, { ok: false, releases: [] }, 30);
 
-  const releases = list
-    .filter((rel) => rel && !rel.draft && rel.tag_name)
-    .map((rel) => {
-      const apk = (rel.assets || []).find((a) => /\.apk$/i.test(a.name || ''));
-      return {
-        tag: rel.tag_name,
-        publishedAt: rel.published_at || '',
-        sizeBytes: apk ? Number(apk.size) || 0 : 0,
-        asset: apk ? apk.name : '',
-        downloadUrl: apk
-          ? 'https://github.com/' + REPO + '/releases/download/' +
-            encodeURIComponent(rel.tag_name) + '/' + encodeURIComponent(apk.name)
-          : ''
-      };
+  const usable = list.filter((rel) => rel && !rel.draft && rel.tag_name);
+  const releases = [];
+  for (const rel of usable) {
+    const apk = (rel.assets || []).find((a) => /\.apk$/i.test(a.name || ''));
+    let version = versionFromTag(rel.tag_name) || versionFromName(rel.name);
+    // Only a published release is worth a second lookup; a debug or branch
+    // build keeps its build-<run id> name and reads as that.
+    if (!version && !rel.prerelease && apk) {
+      version = await versionFromBuildFile(rel.tag_name);
+    }
+    releases.push({
+      tag: rel.tag_name,
+      version: version,
+      prerelease: !!rel.prerelease,
+      publishedAt: rel.published_at || '',
+      sizeBytes: apk ? Number(apk.size) || 0 : 0,
+      asset: apk ? apk.name : '',
+      downloadUrl: apk
+        ? 'https://github.com/' + REPO + '/releases/download/' +
+          encodeURIComponent(rel.tag_name) + '/' + encodeURIComponent(apk.name)
+        : ''
     });
+  }
 
   return json(res, 200, { ok: true, releases: releases }, 60);
 };

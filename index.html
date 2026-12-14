@@ -996,6 +996,9 @@ const INSTALL_URL = 'https://github.com/ahmedio3/wacher/releases/latest/download
         var span = document.createElement('span');
         span.className = 'ltr-run';
         span.setAttribute('dir', 'ltr');
+        // A short run stays on one line: breaking "versionCode 10000." after
+        // the word would leave the number stranded on its own line.
+        if (run.length <= 24) span.style.whiteSpace = 'nowrap';
         span.textContent = run;
         host.appendChild(span);
       }

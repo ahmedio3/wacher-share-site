@@ -840,7 +840,7 @@ const INSTALL_URL = 'https://github.com/ahmedio3/wacher/releases/latest/download
 
   function loadReleases() {
     if (releasesData) { renderReleases(releasesData); return; }
-    skeletonRows(9);
+    skeletonRows(4);
     relList.setAttribute('aria-busy', 'true');
     var ctrl = window.AbortController ? new AbortController() : null;
     var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 7000);

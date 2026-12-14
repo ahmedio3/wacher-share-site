@@ -196,7 +196,8 @@
   }
   /* very narrow phones: keep the date, drop the build tag */
   .release-line .rl-sep,.release-line .rl-sep-s{margin:0 5px}
-  @media (max-width:360px){ .release-line .rl-tag,.release-line .rl-sep{display:none} }
+  /* the tag is a short version now, so it keeps its own line instead of
+     disappearing on the narrowest phones */
   /* narrow phones: the build tag takes its own line instead of being cut off */
   @media (max-width:440px){
     .release-line{height:auto;min-height:18px;flex-wrap:wrap;row-gap:3px;white-space:normal}

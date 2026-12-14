@@ -74,18 +74,23 @@ async function get(url) {
 }
 
 module.exports = async function handler(req, res) {
-  const release = await get('https://api.github.com/repos/' + REPO + '/releases/latest');
+  // The newest release of any kind, not GitHub's "latest": a prerelease is
+  // still the newest thing on the page, and the line above the button must
+  // never name a different release than the sheet's top row.
+  const list = await get('https://api.github.com/repos/' + REPO + '/releases?per_page=5');
+  const candidates = Array.isArray(list) ? list.filter((r) => r && !r.draft && r.tag_name) : [];
+
+  let release = null, apk = null;
+  for (const rel of candidates) {
+    const assets = Array.isArray(rel.assets) ? rel.assets : [];
+    const found = assets.find((a) => a && typeof a.name === 'string' && /\.apk$/i.test(a.name));
+    if (found) { release = rel; apk = found; break; }
+  }
 
   if (!release || !release.published_at) {
     // Not an error for the page: it keeps working and drops the date line.
     return json(res, 200, { ok: false }, 60);
   }
-
-  // Take whatever APK the release actually carries, so renaming the build
-  // output can never break the install link.
-  const assets = Array.isArray(release.assets) ? release.assets : [];
-  const apk = assets.find((a) => a && typeof a.name === 'string' && /\.apk$/i.test(a.name));
-  if (!apk) return json(res, 200, { ok: false }, 60);
 
   let version = versionFromTag(release.tag_name) || versionFromName(release.name);
   if (!version && !release.prerelease) version = await versionFromBuildFile(release.tag_name);
@@ -98,6 +103,9 @@ module.exports = async function handler(req, res) {
     publishedAt: release.published_at,
     asset: apk.name,
     sizeBytes: Number(apk.size) || 0,
-    downloadUrl: BASE + encodeURIComponent(apk.name)
+    // Pinned to this release's own tag: the stable "latest" URL would follow
+    // GitHub's latest pointer, which skips a prerelease the page is showing.
+    downloadUrl: 'https://github.com/' + REPO + '/releases/download/' +
+      encodeURIComponent(release.tag_name) + '/' + encodeURIComponent(apk.name)
   }, 60);
 };

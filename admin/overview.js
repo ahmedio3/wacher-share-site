@@ -1,5 +1,5 @@
 import { db } from './db.js';
-import { boot, pageHead, esc, num, dateTime } from './ui.js';
+import { boot, pageHead, esc, num, dateTime, fixAvatars } from './ui.js';
 
 function stat(value, label, cls) {
   return '<div class="stat' + (cls ? ' ' + cls : '') + '">' +
@@ -10,7 +10,7 @@ function userRow(u) {
   const name = u.displayName || 'مستخدم';
   return '<a class="row" href="/admin/users#u=' + encodeURIComponent(u.id) + '">' +
     (u.photoUrl
-      ? '<img class="av" src="' + esc(u.photoUrl) + '" alt="" referrerpolicy="no-referrer">'
+      ? '<img class="av" src="' + esc(u.photoUrl) + '" alt="" referrerpolicy="no-referrer" data-name="' + esc(name) + '">'
       : '<span class="av letter">' + esc(name.charAt(0)) + '</span>') +
     '<span class="main"><span class="t">' + esc(name) + '</span>' +
     '<span class="s">' + esc(u.id.slice(0, 12)) + '…</span></span>' +
@@ -64,5 +64,7 @@ boot({
           : (d.latestReports.length ? d.latestReports.map(reportRow).join('')
             : '<div class="empty">مفيش كراشات أو أخطاء متسجلة. ده خبر حلو.</div>')) +
       '</div></div>';
+
+    fixAvatars(content);
   }
 });

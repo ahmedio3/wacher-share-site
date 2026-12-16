@@ -47,6 +47,13 @@ export function dayOnly(iso) {
 }
 
 // A watch-stat day key is already a Cairo calendar day: YYYY-MM-DD.
+// Short form for a chart label: "15 ديسمبر".
+export function dayShort(key) {
+  const m = String(key || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return key || '—';
+  return Number(m[3]) + ' ' + MONTHS[Number(m[2]) - 1];
+}
+
 export function dayKey(key) {
   const m = String(key || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
   if (!m) return key || '—';
@@ -64,6 +71,20 @@ export function duration(msValue) {
   const days = Math.floor(hours / 24);
   const h = hours % 24;
   return h ? days + ' يوم ' + h + ' س' : days + ' يوم';
+}
+
+// A photo that will not load becomes the same letter avatar as a missing one,
+// instead of the browser's broken-image mark.
+export function fixAvatars(root) {
+  (root || document).querySelectorAll('img.av').forEach((img) => {
+    img.addEventListener('error', () => {
+      const span = document.createElement('span');
+      span.className = 'av letter';
+      span.textContent = (img.getAttribute('data-name') || '؟').trim().charAt(0).toUpperCase() || '؟';
+      if (img.style.width) { span.style.width = img.style.width; span.style.height = img.style.height; span.style.fontSize = img.style.fontSize; }
+      img.replaceWith(span);
+    }, { once: true });
+  });
 }
 
 export function initial(name) {

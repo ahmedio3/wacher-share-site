@@ -1,5 +1,5 @@
 import { db } from './db.js';
-import { boot, pageHead, esc, num, dateTime, dayKey, duration } from './ui.js';
+import { boot, pageHead, esc, num, dateTime, dayShort, duration, fixAvatars } from './ui.js';
 
 const PAGE_SIZE = 25;
 
@@ -29,7 +29,7 @@ function userRow(u) {
   const name = u.displayName || 'مستخدم';
   return '<button class="row" type="button" data-uid="' + esc(u.id) + '">' +
     (u.photoUrl
-      ? '<img class="av" src="' + esc(u.photoUrl) + '" alt="" referrerpolicy="no-referrer">'
+      ? '<img class="av" src="' + esc(u.photoUrl) + '" alt="" referrerpolicy="no-referrer" data-name="' + esc(name) + '">'
       : '<span class="av letter">' + esc(name.charAt(0)) + '</span>') +
     '<span class="main"><span class="t">' + esc(name) + '</span>' +
     '<span class="s mono">' + esc(u.id) + '</span></span>' +
@@ -103,6 +103,7 @@ async function go(page) {
   state.truncated = !!d.truncated;
   state.content.innerHTML = listView();
   bindList();
+  fixAvatars(state.content);
 }
 
 function statLine(label, value) {
@@ -118,7 +119,7 @@ function statsCard(d) {
 
   const maxDay = Math.max.apply(null, s.days.map((x) => x.ms).concat([1]));
   const bars = s.days.slice(0, 14).map((day) =>
-    '<div class="bar"><span class="lbl">' + esc(dayKey(day.day)) + '</span>' +
+    '<div class="bar"><span class="lbl">' + esc(dayShort(day.day)) + '</span>' +
     '<span class="track"><span class="fill" style="width:' +
       Math.round((day.ms / maxDay) * 100) + '%"></span></span>' +
     '<span class="val">' + esc(duration(day.ms)) + '</span></div>').join('');
@@ -175,7 +176,7 @@ async function detailView(uid) {
     '<div class="card">' +
       '<div style="display:flex;align-items:center;gap:14px;margin-bottom:14px">' +
         (u.photoUrl
-          ? '<img class="av" style="width:56px;height:56px" src="' + esc(u.photoUrl) + '" alt="" referrerpolicy="no-referrer">'
+          ? '<img class="av" style="width:56px;height:56px" src="' + esc(u.photoUrl) + '" alt="" referrerpolicy="no-referrer" data-name="' + esc(name) + '">'
           : '<span class="av letter" style="width:56px;height:56px;font-size:22px">' + esc(name.charAt(0)) + '</span>') +
         '<div><div style="font-size:17px;font-weight:600">' + esc(name) + '</div>' +
         '<div class="mono" style="color:var(--muted);font-size:12px">' + esc(u.id) + '</div></div>' +
@@ -187,6 +188,7 @@ async function detailView(uid) {
     '</div>' +
     statsCard(d) +
     likesCard(d);
+  fixAvatars(state.content);
 }
 
 boot({

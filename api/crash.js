@@ -88,6 +88,7 @@ function issueBody(meta) {
     '| أندرويد | ' + oneLine(meta.android, 60) + ' |',
     '| النوع | ' + (meta.severity === 'non-fatal' ? 'غير قاتل (non-fatal)' : 'قاتل (fatal)') + ' |',
     '| الخيط | ' + oneLine(meta.thread, 120) + ' |',
+    '| الشاشة | ' + (oneLine(meta.route, 80) || '—') + ' |',
     meta.keyless ? '| المفتاح | بدون مفتاح (وضع تحذير) |' : '| المفتاح | مطابق |',
     '| عدد المرات | ' + Number(meta.count || 1) + ' |',
     '| آخر مرة | ' + oneLine(meta.last, 60) + ' |',
@@ -134,6 +135,7 @@ function repeatBody(crash, n, keyless) {
     '| الإصدار | ' + oneLine(crash.appVersion, 40) + ' (' + oneLine(crash.versionCode, 20) + ') |',
     '| الجهاز | ' + oneLine(crash.device, 120) + ' |',
     '| أندرويد | ' + oneLine(crash.android, 60) + ' |',
+    '| الشاشة | ' + (oneLine(crash.route, 80) || '—') + ' |',
     keyless ? '| المفتاح | بدون مفتاح (وضع تحذير) |' : '| المفتاح | مطابق |',
     '',
     '```',
@@ -194,6 +196,9 @@ module.exports = async function handler(req, res) {
     android: payload.android,
     timestamp: payload.timestamp || new Date().toISOString(),
     thread: payload.thread,
+    // The screen the user was on, e.g. "stats" or "detail/123/tv". Older
+    // builds send nothing here, which is fine: it shows as "—".
+    route: payload.route,
     exception: payload.exception,
     stack: payload.stack,
     message: payload.message
@@ -268,6 +273,7 @@ module.exports = async function handler(req, res) {
       device: crash.device,
       android: crash.android,
       thread: crash.thread,
+      route: crash.route,
       exception: crash.exception,
       stack: crash.stack,
       message: crash.message
@@ -303,6 +309,7 @@ module.exports = async function handler(req, res) {
     device: crash.device,
     android: crash.android,
     thread: crash.thread,
+    route: crash.route,
     exception: crash.exception,
     stack: crash.stack,
     message: crash.message

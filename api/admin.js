@@ -184,6 +184,7 @@ async function reports() {
       device: meta.device || '',
       android: meta.android || '',
       thread: meta.thread || '',
+      route: meta.route || '',
       exception: meta.exception || '',
       message: meta.message || '',
       stackTrace: meta.stack || ''

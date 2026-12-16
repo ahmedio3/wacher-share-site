@@ -1,0 +1,9 @@
+{
+  "name": "wacher-share-site",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ARIA share page and install page, plus the read-only admin section.",
+  "dependencies": {
+    "firebase-admin": "^13.0.0"
+  }
+}

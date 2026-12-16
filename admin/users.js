@@ -32,7 +32,7 @@ function userRow(u) {
       ? '<img class="av" src="' + esc(u.photoUrl) + '" alt="" referrerpolicy="no-referrer" data-name="' + esc(name) + '">'
       : '<span class="av letter">' + esc(name.charAt(0)) + '</span>') +
     '<span class="main"><span class="t">' + esc(name) + '</span>' +
-    '<span class="s mono">' + esc(u.id) + '</span></span>' +
+    '<span class="s mono uid">' + esc(u.id) + '</span></span>' +
     '<span class="end">' +
       (u.likes === null || u.likes === undefined ? '' :
         '<span class="num">' + esc(num(u.likes)) + '</span> إعجاب · ') +

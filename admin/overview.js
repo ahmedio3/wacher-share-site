@@ -13,7 +13,7 @@ function userRow(u) {
       ? '<img class="av" src="' + esc(u.photoUrl) + '" alt="" referrerpolicy="no-referrer" data-name="' + esc(name) + '">'
       : '<span class="av letter">' + esc(name.charAt(0)) + '</span>') +
     '<span class="main"><span class="t">' + esc(name) + '</span>' +
-    '<span class="s">' + esc(u.id.slice(0, 12)) + '…</span></span>' +
+    '<span class="s mono uid">' + esc(u.id.slice(0, 12)) + '…</span></span>' +
     '<span class="end">' + esc(dateTime(u.updatedAt)) + '</span></a>';
 }
 

@@ -187,7 +187,7 @@ select:focus,input[type=search]:focus{border-color:rgba(227,184,110,.5)}
 .kv dt{color:var(--muted)}
 .kv dd{word-break:break-word;text-align:start}
 .kv dd.mono{direction:ltr;text-align:right;unicode-bidi:plaintext}
-.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;direction:ltr;text-align:left}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;direction:ltr;text-align:left;overflow-wrap:anywhere}
 pre.stack{
   font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
   direction:ltr;text-align:left;font-size:12px;line-height:1.55;
@@ -203,9 +203,84 @@ pre.stack{
 .bar .val{width:64px;text-align:end;flex:none}
 .empty{color:var(--muted);font-size:13.5px;padding:10px 0}
 .split{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+/* ── narrow screens ─────────────────────────────────────────────────────
+   On a phone the bar becomes two rows: the name and the way out on top, the
+   three sections as one scrollable strip under it. Nothing overlaps, and the
+   section strip never wraps into a column. */
 @media (max-width:760px){
   .split{grid-template-columns:1fr}
-  .who span{display:none}
-  .topbar{padding:10px 14px;gap:8px}
   .wrap{padding:18px 14px 64px}
+}
+
+@media (max-width:700px){
+  .topbar{
+    flex-wrap:wrap;
+    row-gap:8px;
+    column-gap:10px;
+    padding:10px 12px;
+  }
+  .brand{order:1;gap:8px}
+  .brand img{width:24px;height:24px;border-radius:7px}
+  .brand b{font-size:14px}
+  .brand span{font-size:11.5px}
+  .who{order:2;margin-inline-start:auto;border:0;padding:0;gap:6px}
+  .who .person span{display:none}
+  .who img{width:24px;height:24px}
+  .who .out{padding:6px 12px;font-size:12px}
+  .nav{
+    order:3;
+    flex:1 1 100%;
+    margin:0;
+    gap:6px;
+    flex-wrap:nowrap;
+    overflow-x:auto;
+    scrollbar-width:none;
+    padding-bottom:2px;
+  }
+  .nav::-webkit-scrollbar{display:none}
+  .nav a{flex:none;padding:6px 12px;font-size:13px;white-space:nowrap}
+}
+
+@media (max-width:560px){
+  .wrap{padding:14px 12px 56px}
+  .card{padding:14px;border-radius:14px}
+  .head{margin-bottom:14px;gap:6px}
+  .head h1{font-size:18px}
+  .head p{font-size:12.5px}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .stat{padding:12px 12px 10px}
+  .stat b{font-size:22px}
+  .stat span{font-size:12px}
+
+  /* A row keeps its photo and name on one line and drops the date or the
+     counts onto a second line, so a long name is never squeezed to nothing. */
+  .row{flex-wrap:wrap;row-gap:3px;padding:11px 2px}
+  .row .av{order:1}
+  .row .main{order:2;flex:1 1 0;min-width:0}
+  .row .end{
+    order:3;
+    flex:1 1 100%;
+    justify-content:flex-start;
+    padding-inline-start:46px;
+    font-size:12px;
+    white-space:normal;
+  }
+  .row .t{font-size:14px}
+  .row .s{font-size:12px}
+  /* The uid is a detail for the account page, not for a phone-sized row. */
+  .row .uid{display:none}
+
+  /* Label above value: two columns leave no room for either on a phone. */
+  .kv{grid-template-columns:1fr;gap:2px}
+  .kv dt{margin-top:8px;font-size:12px}
+  .kv dd{font-size:13.5px}
+  .kv dd.mono{text-align:start}
+
+  .filters{gap:6px}
+  .chip{padding:5px 10px;font-size:12px}
+  select,input[type=search]{font-size:13px;padding:6px 10px}
+  .pager .btn{padding:9px 14px;font-size:13px}
+  pre.stack{font-size:11.5px;padding:12px;max-height:340px}
+  .bar .lbl{width:74px;font-size:12px}
+  .bar .val{width:56px;font-size:12px}
 }

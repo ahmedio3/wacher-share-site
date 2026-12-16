@@ -274,7 +274,7 @@ pre.stack{
   .kv{grid-template-columns:1fr;gap:2px}
   .kv dt{margin-top:8px;font-size:12px}
   .kv dd{font-size:13.5px}
-  .kv dd.mono{text-align:start}
+  .kv dd.mono{text-align:right}
 
   .filters{gap:6px}
   .chip{padding:5px 10px;font-size:12px}

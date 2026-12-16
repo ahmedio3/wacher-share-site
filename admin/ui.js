@@ -77,13 +77,22 @@ export function duration(msValue) {
 // instead of the browser's broken-image mark.
 export function fixAvatars(root) {
   (root || document).querySelectorAll('img.av').forEach((img) => {
-    img.addEventListener('error', () => {
+    const swap = () => {
+      if (!img.isConnected) return;
       const span = document.createElement('span');
       span.className = 'av letter';
       span.textContent = (img.getAttribute('data-name') || '؟').trim().charAt(0).toUpperCase() || '؟';
-      if (img.style.width) { span.style.width = img.style.width; span.style.height = img.style.height; span.style.fontSize = img.style.fontSize; }
+      if (img.style.width) {
+        span.style.width = img.style.width;
+        span.style.height = img.style.height;
+        span.style.fontSize = img.style.fontSize;
+      }
       img.replaceWith(span);
-    }, { once: true });
+    };
+    img.addEventListener('error', swap, { once: true });
+    // A photo that already failed while the markup was being parsed never
+    // fires another error event, so it is checked once here as well.
+    if (img.complete && img.naturalWidth === 0) swap();
   });
 }
 

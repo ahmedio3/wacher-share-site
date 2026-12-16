@@ -85,9 +85,15 @@ function view() {
 
   return pageHead('الأعطال والكراشات', 'البلاغات اللي التطبيق بيبعتها لـ/api/crash، مباشرة من GitHub') +
     '<div class="card">' +
-      '<div class="filters">' + kindChips + stateChips +
-        '<select id="version">' + versions + '</select>' +
-        '<span class="chip">' + esc(num(state.total)) + ' بلاغ</span>' +
+      // One group per line: the kind, then the status, then the version and the
+      // count. They never share a line, at any width.
+      '<div class="filter-rows">' +
+        '<div class="filters">' + kindChips + '</div>' +
+        '<div class="filters">' + stateChips + '</div>' +
+        '<div class="filters">' +
+          '<select id="version">' + versions + '</select>' +
+          '<span class="chip">' + esc(num(state.total)) + ' بلاغ</span>' +
+        '</div>' +
       '</div>' +
       '<div class="rows" id="rows">' +
         (state.rows.length ? state.rows.map(row).join('')

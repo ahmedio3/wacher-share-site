@@ -105,6 +105,7 @@ function paintWho(user) {
   if (!who) return;
   const old = who.querySelector('.person');
   if (old) old.remove();
+  if (!user) return;
   const person = document.createElement('span');
   person.className = 'person';
   person.style.display = 'flex';

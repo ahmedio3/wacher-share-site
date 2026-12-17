@@ -234,6 +234,14 @@ async function servers(req, res) {
       'accept-language': 'ar,en;q=0.9',
       'content-type': 'application/x-www-form-urlencoded; charset=UTF-8',
       'x-requested-with': 'XMLHttpRequest',
+      // The site sits behind Cloudflare, which challenges a bare POST from a
+      // datacenter address; these are the headers its own player page sends.
+      'sec-fetch-site': 'same-origin',
+      'sec-fetch-mode': 'cors',
+      'sec-fetch-dest': 'empty',
+      'sec-ch-ua': '"Chromium";v="120", "Not:A-Brand";v="99"',
+      'sec-ch-ua-mobile': '?1',
+      'sec-ch-ua-platform': '"Android"',
       // The resolve POST only answers with the site's own Origin and Referer.
       origin: origin,
       referer: episodeUrl

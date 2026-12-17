@@ -220,9 +220,24 @@ async function servers(req, res) {
 
 // ── handler ──────────────────────────────────────────────────────────────
 
+// The route name is the last segment of the path. Vercel exposes a catch-all
+// under different names depending on how the file is picked up, so it is read
+// from the url itself and only then from the query.
+function routeOf(req) {
+  const query = req.query || {};
+  const fromQuery = query.path || query['...path'] || query.slug;
+  if (fromQuery) return Array.isArray(fromQuery) ? fromQuery.join('/') : String(fromQuery);
+  try {
+    const pathname = new URL(String(req.url || ''), 'http://proxy.invalid').pathname;
+    const match = pathname.match(/\/api\/a4u\/?(.*)$/);
+    return decodeURIComponent(match ? match[1] : '').replace(/\/+$/, '');
+  } catch (e) {
+    return '';
+  }
+}
+
 module.exports = async function handler(req, res) {
-  const parts = req.query && req.query.path;
-  const route = Array.isArray(parts) ? parts.join('/') : String(parts || '');
+  const route = routeOf(req);
 
   if (route === 'catalog') {
     if (req.method !== 'GET' && req.method !== 'HEAD') return fail(res, 405, 'method_not_allowed');

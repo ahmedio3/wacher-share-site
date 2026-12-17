@@ -62,49 +62,69 @@ function allowed(url) {
   }
 }
 
+const https = require('https');
+const http = require('http');
+
+// One request with our headers sent verbatim. Node's fetch silently drops some
+// headers (Origin among them) and the site's resolve POST answers 500 without
+// it, so the transport is node's own http(s) client instead.
+function requestOnce(target, method, headers, body) {
+  return new Promise((resolve) => {
+    let url;
+    try { url = new URL(target); } catch (e) { return resolve({ error: 'bad_url' }); }
+    const lib = url.protocol === 'https:' ? https : http;
+    let done = false;
+    const finish = (value) => { if (!done) { done = true; resolve(value); } };
+
+    const req = lib.request({
+      protocol: url.protocol,
+      hostname: url.hostname,
+      port: url.port || undefined,
+      path: url.pathname + url.search,
+      method: method,
+      headers: headers
+    }, (res) => {
+      const chunks = [];
+      let size = 0;
+      res.on('data', (chunk) => {
+        size += chunk.length;
+        if (size > MAX_BYTES) { req.destroy(); finish({ error: 'upstream_too_large' }); return; }
+        chunks.push(chunk);
+      });
+      res.on('end', () => finish({
+        status: res.statusCode,
+        type: res.headers['content-type'] || 'text/plain; charset=utf-8',
+        location: res.headers.location,
+        body: Buffer.concat(chunks)
+      }));
+      res.on('error', () => finish({ error: 'upstream_read_failed' }));
+    });
+
+    req.setTimeout(TIMEOUT_MS, () => { req.destroy(); finish({ error: 'upstream_timeout' }); });
+    req.on('error', () => finish({ error: 'upstream_unreachable' }));
+    if (body) req.write(body);
+    req.end();
+  });
+}
+
 // Reads at most MAX_BYTES and gives up after TIMEOUT_MS. A redirect is followed
 // only when it stays inside the allowlist, so an upstream cannot bounce this
 // into some other host.
 async function fetchUpstream(url, init) {
   let target = url;
+  const method = init.method || 'GET';
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
     if (!allowed(target)) return { error: 'host_not_allowed' };
 
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
-    let r;
-    try {
-      r = await fetch(target, Object.assign({}, init, { redirect: 'manual', signal: ctrl.signal }));
-    } catch (e) {
-      clearTimeout(timer);
-      return { error: 'upstream_unreachable' };
+    const r = await requestOnce(target, method, init.headers || {}, init.body);
+    if (r.error) return r;
+
+    if (r.status >= 300 && r.status < 400) {
+      if (!r.location) return { error: 'upstream_bad_redirect' };
+      target = new URL(r.location, target).toString();
+      continue;
     }
-
-    try {
-      if (r.status >= 300 && r.status < 400) {
-        const location = r.headers.get('location');
-        if (!location) return { error: 'upstream_bad_redirect' };
-        target = new URL(location, target).toString();
-        continue;
-      }
-
-      const declared = Number(r.headers.get('content-length') || 0);
-      if (declared && declared > MAX_BYTES) return { error: 'upstream_too_large' };
-
-      const buf = Buffer.from(await r.arrayBuffer());
-      if (buf.length > MAX_BYTES) return { error: 'upstream_too_large' };
-
-      return {
-        status: r.status,
-        type: r.headers.get('content-type') || 'text/plain; charset=utf-8',
-        body: buf,
-        url: target
-      };
-    } catch (e) {
-      return { error: 'upstream_read_failed' };
-    } finally {
-      clearTimeout(timer);
-    }
+    return { status: r.status, type: r.type, body: r.body, url: target };
   }
   return { error: 'too_many_redirects' };
 }

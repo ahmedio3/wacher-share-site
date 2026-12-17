@@ -33,7 +33,7 @@ const UA = 'Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, 
 
 // Limits: the client gives a call 20 seconds, so the proxy must answer before
 // that; the site's pages are a few hundred KB and its JSON is well under 1 MB.
-const TIMEOUT_MS = 12000;
+const TIMEOUT_MS = 20000;
 const MAX_BYTES = 4 * 1024 * 1024;
 const MAX_REDIRECTS = 3;
 
@@ -68,7 +68,7 @@ const http = require('http');
 // One request with our headers sent verbatim. Node's fetch silently drops some
 // headers (Origin among them) and the site's resolve POST answers 500 without
 // it, so the transport is node's own http(s) client instead.
-function requestOnce(target, method, headers, body) {
+function requestOnce(target, method, headers, body, timeoutMs) {
   return new Promise((resolve) => {
     let url;
     try { url = new URL(target); } catch (e) { return resolve({ error: 'bad_url' }); }
@@ -76,13 +76,19 @@ function requestOnce(target, method, headers, body) {
     let done = false;
     const finish = (value) => { if (!done) { done = true; resolve(value); } };
 
+    // A body without a declared length goes out chunked, and the site's resolve
+    // endpoint then hangs until the connection times out. Measured: chunked ->
+    // no answer; with content-length -> 200.
+    const sendHeaders = Object.assign({}, headers);
+    if (body) sendHeaders['content-length'] = Buffer.byteLength(body);
+
     const req = lib.request({
       protocol: url.protocol,
       hostname: url.hostname,
       port: url.port || undefined,
       path: url.pathname + url.search,
       method: method,
-      headers: headers
+      headers: sendHeaders
     }, (res) => {
       const chunks = [];
       let size = 0;
@@ -100,7 +106,7 @@ function requestOnce(target, method, headers, body) {
       res.on('error', () => finish({ error: 'upstream_read_failed' }));
     });
 
-    req.setTimeout(TIMEOUT_MS, () => { req.destroy(); finish({ error: 'upstream_timeout' }); });
+    req.setTimeout(timeoutMs || TIMEOUT_MS, () => { req.destroy(); finish({ error: 'upstream_timeout' }); });
     req.on('error', () => finish({ error: 'upstream_unreachable' }));
     if (body) req.write(body);
     req.end();
@@ -116,7 +122,7 @@ async function fetchUpstream(url, init) {
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
     if (!allowed(target)) return { error: 'host_not_allowed' };
 
-    const r = await requestOnce(target, method, init.headers || {}, init.body);
+    const r = await requestOnce(target, method, init.headers || {}, init.body, init.timeoutMs);
     if (r.error) return r;
 
     if (r.status >= 300 && r.status < 400) {
@@ -220,6 +226,8 @@ async function servers(req, res) {
   const body = new URLSearchParams({ ep: ep, kind: kind, id: id }).toString();
   const r = await fetchUpstream(target, {
     method: 'POST',
+    // The site takes its time on this one; the app gives the call 20 seconds.
+    timeoutMs: 25000,
     headers: {
       'user-agent': UA,
       accept: 'application/json, text/javascript, */*; q=0.01',
@@ -233,6 +241,9 @@ async function servers(req, res) {
     body: body
   });
   if (r.error) return fail(res, 502, r.error);
+  // A refusal (403 "Origin not allowed", 404, 429) is the site answering, not a
+  // proxy failure, so its own status and body go back untouched.
+  if (r.status >= 400 && r.status < 500) return send(res, r.status, r.body, r.type, 'no-store, max-age=0');
   if (r.status !== 200) return fail(res, 502, 'upstream_' + r.status);
 
   return send(res, 200, r.body, 'application/json; charset=utf-8', 'no-store, max-age=0');
@@ -274,4 +285,4 @@ module.exports = async function handler(req, res) {
   return fail(res, 404, 'unknown_route');
 };
 
-module.exports.config = { api: { bodyParser: false } };
+module.exports.config = { api: { bodyParser: false }, maxDuration: 30 };

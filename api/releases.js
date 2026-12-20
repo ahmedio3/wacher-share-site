@@ -66,6 +66,63 @@ async function versionFromBuildFile(tag, ms) {
   return version;
 }
 
+// A release body that carries nothing a visitor can read: GitHub writes only
+// "**Full Changelog**: <compare url>" unless the release was given real notes.
+// An empty body counts too, since the sheet would show nothing at all.
+function changelogOnly(body) {
+  const text = String(body || '').replace(/\r\n?/g, '\n').trim();
+  if (!text) return true;
+  const lines = text.split('\n').map((l) => l.trim()).filter(Boolean);
+  if (!lines.length) return true;
+  return lines.every((line) =>
+    /^(?:#{1,6}\s*)?\**full changelog\**\s*:?\s*<?https?:\/\/\S+>?$/i.test(line));
+}
+
+// The commit subject is written for developers: "[release] 1.3.3: …". The
+// bracketed tag and the version prefix say nothing to a visitor, so they come
+// off, and the rest is shown as the release's one-line summary.
+function cleanCommitTitle(message) {
+  let text = String(message || '').split('\n')[0].trim();
+  text = text.replace(/^(?:\[[^\]]*\]\s*)+/, '');
+  text = text.replace(/^v?\d+(?:\.\d+){1,3}\s*[:\u2013-]\s*/, '');
+  text = text.replace(/^(?:release|chore|feat|fix|build|perf|refactor)\s*[:\uff1a]\s*/i, '');
+  text = text.replace(/\s+/g, ' ').trim();
+  if (text.length > 200) text = text.slice(0, 197).trimEnd() + '\u2026';
+  return text;
+}
+
+// Commit subjects are the same for every visit, so a warm function keeps them.
+const commitCache = new Map();
+
+async function commitTitleFor(tag, token, ms) {
+  const key = String(tag || '');
+  if (!key) return '';
+  const hit = commitCache.get(key);
+  if (hit && Date.now() - hit.at < 10 * 60 * 1000) return hit.title;
+
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), ms || 2500);
+  let title = '';
+  try {
+    const headers = { accept: 'application/vnd.github+json', 'user-agent': 'aria-share-site' };
+    // The deployment already holds a token for the crash endpoint; using it
+    // keeps this off the shared unauthenticated limit.
+    if (token) headers.authorization = 'Bearer ' + token;
+    const r = await fetch('https://api.github.com/repos/' + REPO + '/commits/' +
+      encodeURIComponent(key), { signal: ctrl.signal, headers: headers });
+    if (r.ok) {
+      const data = await r.json();
+      title = cleanCommitTitle(data && data.commit && data.commit.message);
+    }
+  } catch (e) {
+    title = '';
+  } finally {
+    clearTimeout(timer);
+  }
+  commitCache.set(key, { title: title, at: Date.now() });
+  return title;
+}
+
 // The version decides the order, read as one decimal number from its first
 // digit to its last: 1.0.7 is 1.07, 1.0.51 is 1.051, 1.1.0 is 1.10. So 1.0.7
 // is newer than 1.0.51, and 1.1.0 is newer than both. Not publish date, and
@@ -139,6 +196,14 @@ module.exports = async function handler(req, res) {
         : ''
     });
   }
+
+  // Only releases with nothing to read get a commit title. A release with real
+  // notes is never touched.
+  const token = process.env.GH_CRASH_TOKEN || process.env.GITHUB_TOKEN || '';
+  await Promise.all(releases.map(async (rel) => {
+    if (!changelogOnly(rel.notes)) return;
+    rel.commitTitle = await commitTitleFor(rel.tag, token, 2500);
+  }));
 
   return json(res, 200, { ok: true, releases: releases }, 60);
 };

@@ -1290,7 +1290,11 @@ const INSTALL_URL = 'https://github.com/ahmedio3/wacher/releases/latest/download
       detailMeta.appendChild(document.createTextNode(size));
     }
 
-    renderNotes(rel.notes || '', detailNotes);
+    // When the release body is nothing but GitHub's changelog line, the commit
+    // subject is the only thing a visitor can read, so it leads the panel.
+    var notesText = rel.notes || '';
+    if (rel.commitTitle) notesText = rel.commitTitle + (notesText ? '\n\n' + notesText : '');
+    renderNotes(notesText, detailNotes);
 
     detailDl.href = rel.downloadUrl || '';
     detailDlLabel.textContent = 'تحميل ' + (rel.version || rel.tag || 'الإصدار');

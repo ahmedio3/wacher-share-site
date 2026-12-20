@@ -396,7 +396,7 @@
     font-size:12px;line-height:1;color:var(--muted);font-variant-numeric:tabular-nums;
   }
   .detail-meta .dot{opacity:.5}
-  .detail-notes{margin:20px 0 0;font-size:13.5px;line-height:1.8;color:#d8d8df}
+  .detail-notes{margin:20px 0 0;font-size:13.5px;line-height:1.8;color:#d8d8df;overflow-wrap:anywhere}
   .note-h{
     display:flex;align-items:center;gap:8px;margin:20px 0 10px;
     font-size:13px;font-weight:600;color:#f1f1f5;
@@ -420,7 +420,9 @@
     font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;
     background:rgba(255,255,255,.08);border-radius:5px;padding:1px 5px;color:#e6e6ee;
   }
-  .detail-notes a{color:#AFC9FF;text-decoration:underline;text-underline-offset:3px}
+  /* A GitHub "Full Changelog" line is one long unbroken url; it has to
+     break inside the card instead of stretching it past the screen. */
+  .detail-notes a{color:#AFC9FF;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere;word-break:break-word}
   /* Latin runs and version numbers inside Arabic prose keep their own
      direction, so "versionCode 10000." does not put its full stop first. */
   .ltr-run{unicode-bidi:isolate}
@@ -570,8 +572,18 @@ const INSTALL_URL = 'https://github.com/ahmedio3/wacher/releases/latest/download
   }
 
   function setPoster(src) {
+    var retried = false;
     posterImg.onload = function () { poster.classList.remove('loading'); };
-    posterImg.onerror = function () { showIcon(); };
+    posterImg.onerror = function () {
+      // A poster that fails on a cold connection often loads on the second
+      // try, so it gets one retry before the play icon is shown. The skeleton
+      // stays up while the retry runs, so nothing flickers in between.
+      if (retried) { showIcon(); return; }
+      retried = true;
+      setTimeout(function () {
+        posterImg.src = src + (src.indexOf('?') === -1 ? '?' : '&') + 'retry=1';
+      }, 400);
+    };
     posterImg.src = src;
     posterImg.hidden = false;
     playIcon.setAttribute('hidden', '');   // SVG has no .hidden property

@@ -8,6 +8,20 @@ Landing page for links shared from the ARIA Android app, so a shared film or ser
 
 Live: https://wacher-app.vercel.app
 
+## Share links
+
+- `/show/movie/{id}` and `/show/tv/{id}` — a film or series by TMDB id, or by
+  MovieBox subject id when the id is 19 digits. Title and poster come from
+  TMDB / MovieBox through `api/resolve.js`.
+- `/show/mal/{malId}` — an anime by its MyAnimeList id, e.g.
+  `/show/mal/16498`. Title, year, poster and episode count come from Kitsu's
+  public mappings (`/api/resolve?type=mal&id={malId}`, no API key needed),
+  and the open button carries `intent://show/mal/{malId}` into the app.
+
+`api/show.js` serves every `/show/...` path with Open Graph metadata for the
+work itself, so a shared link previews with its poster instead of the brand
+card.
+
 ## App identity
 
 Everything that identifies the app sits in one block at the top of the script in `index.html`:

@@ -534,7 +534,7 @@ const INSTALL_URL = 'https://github.com/ahmedio3/wacher/releases/latest/download
   var btn       = document.getElementById('openBtn');
 
   var params = new URLSearchParams(location.search);
-  var match  = location.pathname.match(/\/show\/(movie|tv)\/(\d+)/i);
+  var match  = location.pathname.match(/\/show\/(movie|tv|mal)\/(\d+)/i);
   var type   = match ? match[1].toLowerCase() : 'movie';
   var id     = match ? match[2] : '';
 

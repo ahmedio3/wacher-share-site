@@ -1,11 +1,14 @@
 // Resolves a share id to a display name + poster.
-// TMDB ids are short numbers; MovieBox ids are 19-digit subject ids.
+// TMDB ids are short numbers; MovieBox ids are 19-digit subject ids;
+// MAL ids are MyAnimeList anime ids, resolved through Kitsu's public
+// mappings (the app's fallback), which needs no key.
 // Runs server-side so the TMDB key never reaches the browser and because
 // the MovieBox API sends no CORS headers.
 
 const TMDB = 'https://api.themoviedb.org/3';
 const TMDB_IMG = 'https://image.tmdb.org/t/p/w500';
 const MOVIEBOX = 'https://moviebox-fastapi.vercel.app';
+const KITSU = 'https://kitsu.io/api/edge';
 
 function json(res, status, body, seconds) {
   res.statusCode = status;
@@ -14,11 +17,14 @@ function json(res, status, body, seconds) {
   res.end(JSON.stringify(body));
 }
 
-async function get(url) {
+async function get(url, headers) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 4500);
   try {
-    const r = await fetch(url, { signal: ctrl.signal, headers: { accept: 'application/json' } });
+    const r = await fetch(url, {
+      signal: ctrl.signal,
+      headers: Object.assign({ accept: 'application/json' }, headers || {})
+    });
     if (!r.ok) return null;
     return await r.json();
   } catch (e) {
@@ -65,12 +71,58 @@ async function fromMovieBox(id) {
   return out;
 }
 
+async function fromMal(id) {
+  // Kitsu's mappings carry each title's real MAL id; include=item brings
+  // the anime itself, so one keyless request resolves the share link.
+  const url = KITSU + '/mappings?filter[externalSite]=myanimelist/anime' +
+    '&filter[externalId]=' + encodeURIComponent(id) + '&include=item' +
+    '&fields[anime]=canonicalTitle,titles,posterImage,startDate,episodeCount,subtype';
+  const data = await get(url, {
+    accept: 'application/vnd.api+json',
+    // Kitsu refuses some default client user-agents; name ourselves.
+    'user-agent': 'ARIA-Share/1.0 (+https://wacher-app.vercel.app)'
+  });
+  const included = data && Array.isArray(data.included) ? data.included : [];
+  const item = included.find((entry) => entry && entry.type === 'anime');
+  const attrs = item && item.attributes;
+  if (!attrs) return null;
+  const titles = attrs.titles || {};
+  const title = String(titles.en || attrs.canonicalTitle || titles.en_jp || '').trim();
+  if (!title) return null;
+  const start = String(attrs.startDate || '');
+  const posterImage = attrs.posterImage || {};
+  const subtype = String(attrs.subtype || '').toLowerCase();
+  const out = {
+    source: 'mal',
+    // Lets the share page pick video.movie vs video.tv_show for the preview.
+    kind: subtype === 'movie' ? 'movie' : 'tv',
+    title,
+    year: /^\d{4}/.test(start) ? start.slice(0, 4) : '',
+    poster: posterImage.large || posterImage.medium || posterImage.original || ''
+  };
+  // A film's single "episode" is not an episode count worth showing.
+  if (subtype !== 'movie' &&
+      typeof attrs.episodeCount === 'number' && attrs.episodeCount > 0) {
+    out.episodes = attrs.episodeCount;
+  }
+  return out;
+}
+
 module.exports = async function handler(req, res) {
   const url = new URL(req.url, 'http://localhost');
-  const type = url.searchParams.get('type') === 'tv' ? 'tv' : 'movie';
+  const rawType = (url.searchParams.get('type') || '').toLowerCase();
+  const type = rawType === 'tv' || rawType === 'mal' ? rawType : 'movie';
   const id = (url.searchParams.get('id') || '').trim();
 
   if (!/^\d{1,20}$/.test(id)) return json(res, 200, { ok: false }, 60);
+
+  // MAL ids are their own namespace: resolve them before the MovieBox
+  // length check below can claim a long one, and never as a TMDB movie.
+  if (type === 'mal') {
+    const mal = await fromMal(id);
+    if (!mal) return json(res, 200, { ok: false, source: 'mal' }, 300);
+    return json(res, 200, Object.assign({ ok: true }, mal), 86400);
+  }
 
   const isMovieBox = id.length >= 15;
   const result = isMovieBox ? await fromMovieBox(id) : await fromTmdb(type, id);

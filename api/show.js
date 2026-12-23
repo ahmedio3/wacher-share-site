@@ -1,4 +1,4 @@
-// Serves /show/{movie|tv}/{id} with real Open Graph / Twitter metadata so a
+// Serves /show/{movie|tv|mal}/{id} with real Open Graph / Twitter metadata so a
 // shared link previews with its poster, name and year instead of a blank card.
 //
 // The SPA is untouched: this returns the same index.html with the meta block
@@ -84,7 +84,7 @@ module.exports = async function handler(req, res) {
   const proto = String(req.headers['x-forwarded-proto'] || 'https').split(',')[0].trim();
   const origin = proto + '://' + host;
   const url = new URL(req.url, origin);
-  const match = url.pathname.match(/^\/show\/(movie|tv)\/(\d+)/i);
+  const match = url.pathname.match(/^\/show\/(movie|tv|mal)\/(\d+)/i);
   const type = match ? match[1].toLowerCase() : '';
   const id = match ? match[2] : '';
 
@@ -131,7 +131,9 @@ module.exports = async function handler(req, res) {
       title: data.title + (data.year ? ' (' + data.year + ')' : ''),
       description: (bits.length ? bits.join(' · ') + ' — ' : '') + 'افتحه في تطبيق ARIA',
       url: canonical,
-      type: type === 'tv' ? 'video.tv_show' : 'video.movie',
+      // Anime is a series unless resolve says the MAL entry is a film.
+      type: (type === 'tv' || (type === 'mal' && data.kind !== 'movie'))
+        ? 'video.tv_show' : 'video.movie',
       image: data.poster || origin + DEFAULT_IMAGE,
       imageWidth: data.poster ? 500 : 1200,
       imageHeight: data.poster ? 750 : 630

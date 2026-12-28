@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/anime/:path*",
+      "destination": "/api/show"
+    },
+    {
       "source": "/admin",
       "destination": "/admin/index.html"
     },

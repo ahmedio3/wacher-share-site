@@ -2,14 +2,17 @@
 // One GitHub call, cached briefly at the edge, and never trusted for more
 // than the tag/date/size/download link the sheet actually shows.
 
-const REPO = 'ahmedio3/wacher';
+const REPO = 'ahmedio3/aria-anime';
 const COUNT = 10;
 // Ask for more than we show: debug builds are dropped below, and the sheet
 // should still fill up when a few of them sit in the newest releases.
 const GH = 'https://api.github.com/repos/' + REPO + '/releases?per_page=15';
 // A debug build is a developer artifact, never a download for a visitor. Read
 // off the asset name so a debug build cannot slip in under another tag.
+// The anime repo ships exactly one asset, and it is called aria-debug.apk, so
+// that one name is the build a visitor installs rather than a stray artifact.
 const DEBUG_ASSET = /-debug\.apk$/i;
+const PUBLIC_DEBUG_ASSET = /^aria-debug\.apk$/i;
 const RAW = 'https://raw.githubusercontent.com/' + REPO + '/';
 
 // Releases are moving to v<versionName> tags with an "ARIA v1.0.0" title.
@@ -174,7 +177,7 @@ module.exports = async function handler(req, res) {
   for (const rel of usable) {
     if (releases.length >= COUNT) break;
     const apk = (rel.assets || []).find((a) => /\.apk$/i.test(a.name || ''));
-    if (apk && DEBUG_ASSET.test(apk.name || '')) continue;
+    if (apk && DEBUG_ASSET.test(apk.name || '') && !PUBLIC_DEBUG_ASSET.test(apk.name || '')) continue;
     let version = versionFromTag(rel.tag_name) || versionFromName(rel.name);
     // Only a published release is worth a second lookup; a debug or branch
     // build keeps its build-<run id> name and reads as that.

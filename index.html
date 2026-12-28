@@ -13,20 +13,20 @@
 <meta property="og:title" content="ARIA — شاهد أفلامك ومسلسلاتك">
 <meta property="og:description" content="تطبيق ARIA لمشاهدة الأفلام والمسلسلات بالترجمة العربية.">
 <meta property="og:url" content="https://wacher-app.vercel.app/">
-<meta property="og:image" content="https://wacher-app.vercel.app/og-aria-icon.png">
+<meta property="og:image" content="https://wacher-app.vercel.app/og-aria-icon-v3.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:locale" content="ar_AR">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="ARIA — شاهد أفلامك ومسلسلاتك">
 <meta name="twitter:description" content="تطبيق ARIA لمشاهدة الأفلام والمسلسلات بالترجمة العربية.">
-<meta name="twitter:image" content="https://wacher-app.vercel.app/og-aria-icon.png">
+<meta name="twitter:image" content="https://wacher-app.vercel.app/og-aria-icon-v3.png">
 <!-- meta:end -->
-<link rel="icon" href="/favicon-16.png" sizes="16x16" type="image/png">
-<link rel="icon" href="/favicon-32.png?v=2" sizes="32x32" type="image/png">
-<link rel="icon" href="/favicon-192.png?v=2" sizes="192x192" type="image/png">
-<link rel="icon" href="/favicon-512.png" sizes="512x512" type="image/png">
-<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
+<link rel="icon" href="/favicon-16.png?v=3" sizes="16x16" type="image/png">
+<link rel="icon" href="/favicon-32.png?v=3" sizes="32x32" type="image/png">
+<link rel="icon" href="/favicon-192.png?v=3" sizes="192x192" type="image/png">
+<link rel="icon" href="/favicon-512.png?v=3" sizes="512x512" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
 <link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/plex-ar-400.woff2" as="font" type="font/woff2" crossorigin>
 <style>
@@ -229,6 +229,8 @@
     font-family:inherit;font-size:12px;line-height:1;background:none;border:0;cursor:pointer;
   }
   .releases-line a:active,.releases-line button:active{color:#cfcfd6;background:rgba(255,255,255,.08)}
+  /* The original ARIA app is a different app; its users need a way back. */
+  .old-line{color:rgba(245,245,247,.45);gap:5px}
 
   /* ── releases sheet ───────────────────────────────────────────── */
   .sheet-scrim{
@@ -332,6 +334,10 @@
   }
   .rel-dl:active{background:rgba(255,255,255,.16);transform:scale(.94)}
   .rel-dl svg{width:17px;height:17px;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;fill:none}
+  /* The original ARIA app's releases are no longer listed here, so the sheet
+     points at them instead of dropping them silently. */
+  .rel-old{margin:14px 0 0;text-align:center;font-size:12.5px;color:var(--muted)}
+  .rel-old a{color:#AFC9FF;text-decoration:underline;text-underline-offset:3px}
   .rel-empty{padding:26px 16px 30px;text-align:center;font-size:13px;line-height:1.7;color:var(--muted)}
   .rel-empty a{color:#AFC9FF;text-decoration:underline;text-underline-offset:3px}
   /* skeleton rows keep a loaded row's exact geometry */
@@ -456,7 +462,7 @@
   <div class="poster loading" id="poster" aria-hidden="true">
     <svg id="playIcon" viewBox="0 0 24 24" hidden><path d="M8 5.14v13.72a1 1 0 0 0 1.54.84l10.3-6.86a1 1 0 0 0 0-1.68L9.54 4.3A1 1 0 0 0 8 5.14z"/></svg>
     <img id="posterImg" alt="" hidden>
-    <img id="appIcon" class="app-icon" src="/aria-icon.png" alt="ARIA" width="512" height="512" hidden>
+    <img id="appIcon" class="app-icon" src="/aria-icon.png?v=3" alt="ARIA" width="512" height="512" hidden>
     <span class="sk sk-poster" aria-hidden="true"></span>
   </div>
   <div class="slot title-slot" id="titleSlot">
@@ -471,6 +477,7 @@
   <p class="release-line" id="releaseLine" hidden><span class="rl-sk" aria-hidden="true"><span class="rl-sk-bar is-wide"></span><span class="rl-sk-bar is-narrow"></span></span></p>
   <p class="install-line" id="installLine"><span>مش عندك التطبيق؟</span><a id="installLink" href="/">حمّله من هنا</a></p>
   <p class="releases-line"><button class="releases-open" id="releasesOpen" type="button" aria-haspopup="dialog">عرض جميع الإصدارات</button></p>
+  <p class="releases-line old-line" id="oldLine"><span>بتدوّر على ARIA القديم؟</span><a href="https://github.com/ahmedio3/wacher/releases" target="_blank" rel="noopener">إصداراته هنا</a></p>
 </main>
 
 <div class="sheet-scrim" id="sheetScrim" hidden></div>
@@ -489,6 +496,7 @@
         <ul class="rel-list" id="relList" aria-busy="true"></ul>
         <ul class="rel-skel" id="relSkel" aria-hidden="true"></ul>
       </div>
+      <p class="rel-old"><a href="https://github.com/ahmedio3/wacher/releases" target="_blank" rel="noopener">إصدارات ARIA القديمة</a></p>
     </div>
     <div class="sheet-detail-view" id="detailView" aria-hidden="true">
       <div class="detail-bar">
@@ -515,11 +523,20 @@
 </section>
 
 <script>
-/* ===== APP IDENTITY — هوية التطبيق كلها في مكان واحد ===== */
-const APP_PACKAGE = 'com.aria.stream';               /* applicationId */
-const APP_SCHEME  = 'aria';                          /* deep-link scheme */
-/* Fallback install link; the real one comes from /api/latest-release. */
-const INSTALL_URL = 'https://github.com/ahmedio3/wacher/releases/latest/download/aria.apk';
+/* ===== APP IDENTITY — هوية التطبيق كلها في مكان واحد =====
+   Two apps share this host. /show/... belongs to the original ARIA app and
+   keeps its own package and scheme untouched, so every link already shared
+   still opens the app it was shared from. /anime/... belongs to the anime app
+   (com.aria.stream.anime), whose manifest declares the aria-anime scheme with
+   host "show" and an App Link for pathPrefix "/anime/". */
+const ARIA_APP  = { package: 'com.aria.stream',       scheme: 'aria' };
+const ANIME_APP = { package: 'com.aria.stream.anime', scheme: 'aria-anime' };
+const IS_ANIME_PATH = /^\/anime(\/|$)/.test(location.pathname);
+const APP_PACKAGE = (IS_ANIME_PATH ? ANIME_APP : ARIA_APP).package;
+const APP_SCHEME  = (IS_ANIME_PATH ? ANIME_APP : ARIA_APP).scheme;
+/* Fallback install link; the real one comes from /api/latest-release, which
+   reports the APK the newest release of ahmedio3/aria-anime really carries. */
+const INSTALL_URL = 'https://github.com/ahmedio3/aria-anime/releases';
 /* ========================================================= */
 
 (function () {
@@ -640,7 +657,12 @@ const INSTALL_URL = 'https://github.com/ahmedio3/wacher/releases/latest/download
   }
 
   // intent://<path?query>#Intent;scheme=<scheme>;package=<package>;end
-  var pathAndQuery = (location.pathname + location.search).replace(/^\/+/, '');
+  // The anime app parses its deep link as host "show" + path segments, so the
+  // site's own "/anime" prefix is dropped: /anime/show/mal/5114 becomes
+  // intent://show/mal/5114#Intent;scheme=aria-anime;package=...;end
+  var pathAndQuery = (location.pathname + location.search)
+    .replace(/^\/anime(?=\/)/, '')
+    .replace(/^\/+/, '');
   // Filled from /api/latest-release, which reports the APK the release really
   // carries; INSTALL_URL is only the fallback until that answers.
   var installUrl = INSTALL_URL;
@@ -748,7 +770,7 @@ const INSTALL_URL = 'https://github.com/ahmedio3/wacher/releases/latest/download
   } else {
     btn.href = intentUrlFor(installUrl);
     // The all-releases link belongs to the install page only.
-    document.querySelector('.releases-line').hidden = true;
+    document.querySelectorAll('.releases-line').forEach(function (el) { el.hidden = true; });
     loadLatestRelease();
 
     // If the app did not take over, point at the install line instead of

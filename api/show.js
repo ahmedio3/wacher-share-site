@@ -7,7 +7,7 @@
 
 const MARK_START = '<!-- meta:start -->';
 const MARK_END = '<!-- meta:end -->';
-const DEFAULT_IMAGE = '/og-aria-icon.png';
+const DEFAULT_IMAGE = '/og-aria-icon-v3.png';
 const BRAND = 'ARIA';
 
 let cachedTemplate = null;
@@ -84,7 +84,9 @@ module.exports = async function handler(req, res) {
   const proto = String(req.headers['x-forwarded-proto'] || 'https').split(',')[0].trim();
   const origin = proto + '://' + host;
   const url = new URL(req.url, origin);
-  const match = url.pathname.match(/^\/show\/(movie|tv|mal)\/(\d+)/i);
+  // /show/... is the ARIA app's share path; /anime/show/... is the anime
+  // app's own share path (its App Link is pathPrefix "/anime/").
+  const match = url.pathname.match(/^(?:\/anime)?\/show\/(movie|tv|mal)\/(\d+)/i);
   const type = match ? match[1].toLowerCase() : '';
   const id = match ? match[2] : '';
 

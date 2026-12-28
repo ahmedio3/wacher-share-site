@@ -332,6 +332,10 @@
   }
   .rel-dl:active{background:rgba(255,255,255,.16);transform:scale(.94)}
   .rel-dl svg{width:17px;height:17px;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;fill:none}
+  /* The original ARIA app's releases are no longer listed here, so the sheet
+     points at them instead of dropping them silently. */
+  .rel-old{margin:14px 0 0;text-align:center;font-size:12.5px;color:var(--muted)}
+  .rel-old a{color:#AFC9FF;text-decoration:underline;text-underline-offset:3px}
   .rel-empty{padding:26px 16px 30px;text-align:center;font-size:13px;line-height:1.7;color:var(--muted)}
   .rel-empty a{color:#AFC9FF;text-decoration:underline;text-underline-offset:3px}
   /* skeleton rows keep a loaded row's exact geometry */
@@ -489,6 +493,7 @@
         <ul class="rel-list" id="relList" aria-busy="true"></ul>
         <ul class="rel-skel" id="relSkel" aria-hidden="true"></ul>
       </div>
+      <p class="rel-old"><a href="https://github.com/ahmedio3/wacher/releases" target="_blank" rel="noopener">إصدارات ARIA القديمة</a></p>
     </div>
     <div class="sheet-detail-view" id="detailView" aria-hidden="true">
       <div class="detail-bar">

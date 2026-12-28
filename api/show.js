@@ -7,7 +7,7 @@
 
 const MARK_START = '<!-- meta:start -->';
 const MARK_END = '<!-- meta:end -->';
-const DEFAULT_IMAGE = '/og-aria-icon.png';
+const DEFAULT_IMAGE = '/og-aria-icon-v3.png';
 const BRAND = 'ARIA';
 
 let cachedTemplate = null;

@@ -143,8 +143,8 @@ module.exports = async function handler(req, res) {
   } else {
     // Unknown id: brand-level preview with the fallback image, never a blank card.
     meta = {
-      title: BRAND + ' — شاهد أفلامك ومسلسلاتك',
-      description: 'تطبيق ARIA لمشاهدة الأفلام والمسلسلات بالترجمة العربية.',
+      title: BRAND + ' — أنمي مترجم',
+      description: 'تطبيق ARIA لمشاهدة وتحميل الأنمي بالترجمة العربية',
       url: canonical,
       type: 'website',
       image: origin + DEFAULT_IMAGE,

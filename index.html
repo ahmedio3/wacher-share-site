@@ -229,8 +229,6 @@
     font-family:inherit;font-size:12px;line-height:1;background:none;border:0;cursor:pointer;
   }
   .releases-line a:active,.releases-line button:active{color:#cfcfd6;background:rgba(255,255,255,.08)}
-  /* The original ARIA app is a different app; its users need a way back. */
-  .old-line{color:rgba(245,245,247,.45);gap:5px}
 
   /* ── releases sheet ───────────────────────────────────────────── */
   .sheet-scrim{
@@ -477,7 +475,6 @@
   <p class="release-line" id="releaseLine" hidden><span class="rl-sk" aria-hidden="true"><span class="rl-sk-bar is-wide"></span><span class="rl-sk-bar is-narrow"></span></span></p>
   <p class="install-line" id="installLine"><span>مش عندك التطبيق؟</span><a id="installLink" href="/">حمّله من هنا</a></p>
   <p class="releases-line"><button class="releases-open" id="releasesOpen" type="button" aria-haspopup="dialog">عرض جميع الإصدارات</button></p>
-  <p class="releases-line old-line" id="oldLine"><span>بتدوّر على ARIA القديم؟</span><a href="https://github.com/ahmedio3/wacher/releases" target="_blank" rel="noopener">إصداراته هنا</a></p>
 </main>
 
 <div class="sheet-scrim" id="sheetScrim" hidden></div>
@@ -770,7 +767,7 @@ const INSTALL_URL = 'https://github.com/ahmedio3/aria-anime/releases';
   } else {
     btn.href = intentUrlFor(installUrl);
     // The all-releases link belongs to the install page only.
-    document.querySelectorAll('.releases-line').forEach(function (el) { el.hidden = true; });
+    document.querySelector('.releases-line').hidden = true;
     loadLatestRelease();
 
     // If the app did not take over, point at the install line instead of

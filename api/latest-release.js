@@ -3,7 +3,7 @@
 // Fetched at request time (never hardcoded) and cached briefly at the edge.
 // On any failure the page just hides the date line and keeps its fallback link.
 
-const REPO = 'ahmedio3/wacher';
+const REPO = 'ahmedio3/aria-anime';
 const BASE = 'https://github.com/' + REPO + '/releases/latest/download/';
 const RAW = 'https://raw.githubusercontent.com/' + REPO + '/';
 
@@ -109,7 +109,9 @@ module.exports = async function handler(req, res) {
     const assets = Array.isArray(rel.assets) ? rel.assets : [];
     const found = assets.find((a) => a && typeof a.name === 'string' && /\.apk$/i.test(a.name));
     // A debug build is never the download for a visitor; keep looking.
-    if (found && /-debug\.apk$/i.test(found.name)) continue;
+    // aria-debug.apk is the anime repo's only asset: that is the build a
+    // visitor installs. Any other *-debug.apk is still a developer artifact.
+    if (found && /-debug\.apk$/i.test(found.name) && !/^aria-debug\.apk$/i.test(found.name)) continue;
     if (found) { release = rel; apk = found; break; }
   }
 

@@ -515,11 +515,20 @@
 </section>
 
 <script>
-/* ===== APP IDENTITY — هوية التطبيق كلها في مكان واحد ===== */
-const APP_PACKAGE = 'com.aria.stream';               /* applicationId */
-const APP_SCHEME  = 'aria';                          /* deep-link scheme */
-/* Fallback install link; the real one comes from /api/latest-release. */
-const INSTALL_URL = 'https://github.com/ahmedio3/wacher/releases/latest/download/aria.apk';
+/* ===== APP IDENTITY — هوية التطبيق كلها في مكان واحد =====
+   Two apps share this host. /show/... belongs to the original ARIA app and
+   keeps its own package and scheme untouched, so every link already shared
+   still opens the app it was shared from. /anime/... belongs to the anime app
+   (com.aria.stream.anime), whose manifest declares the aria-anime scheme with
+   host "show" and an App Link for pathPrefix "/anime/". */
+const ARIA_APP  = { package: 'com.aria.stream',       scheme: 'aria' };
+const ANIME_APP = { package: 'com.aria.stream.anime', scheme: 'aria-anime' };
+const IS_ANIME_PATH = /^\/anime(\/|$)/.test(location.pathname);
+const APP_PACKAGE = (IS_ANIME_PATH ? ANIME_APP : ARIA_APP).package;
+const APP_SCHEME  = (IS_ANIME_PATH ? ANIME_APP : ARIA_APP).scheme;
+/* Fallback install link; the real one comes from /api/latest-release, which
+   reports the APK the newest release of ahmedio3/aria-anime really carries. */
+const INSTALL_URL = 'https://github.com/ahmedio3/aria-anime/releases';
 /* ========================================================= */
 
 (function () {
@@ -640,7 +649,12 @@ const INSTALL_URL = 'https://github.com/ahmedio3/wacher/releases/latest/download
   }
 
   // intent://<path?query>#Intent;scheme=<scheme>;package=<package>;end
-  var pathAndQuery = (location.pathname + location.search).replace(/^\/+/, '');
+  // The anime app parses its deep link as host "show" + path segments, so the
+  // site's own "/anime" prefix is dropped: /anime/show/mal/5114 becomes
+  // intent://show/mal/5114#Intent;scheme=aria-anime;package=...;end
+  var pathAndQuery = (location.pathname + location.search)
+    .replace(/^\/anime(?=\/)/, '')
+    .replace(/^\/+/, '');
   // Filled from /api/latest-release, which reports the APK the release really
   // carries; INSTALL_URL is only the fallback until that answers.
   var installUrl = INSTALL_URL;

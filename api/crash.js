@@ -63,9 +63,25 @@ function oneLine(value, max) {
   return String(value == null ? '' : value).replace(/\s+/g, ' ').trim().slice(0, max);
 }
 
+// Source failures carry a different signed URL, token, timestamp and byte
+// count every time, and the stack's first line repeats the message, so a
+// raw fingerprint opened a new issue per report. Normalise the volatile
+// parts away (keeping the host, so different failing hosts stay separate)
+// and the same failure lands on one issue as a repeat.
+function normalizeForFingerprint(text) {
+  return String(text || '')
+    .replace(/https?:\/\/([^\s"'<>\/?#]+)[^\s"'<>]*/gi, 'https://$1/')
+    .replace(/\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi, '<id>')
+    .replace(/\b[0-9a-f]{16,}\b/gi, '<hex>')
+    .replace(/\d[\d:.,]*/g, '#')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 function fingerprint(exception, stack) {
   const head = String(stack || '').split('\n').slice(0, 3).join('\n');
-  return crypto.createHash('sha256').update(String(exception || '') + '\n' + head).digest('hex').slice(0, 16);
+  const normalized = normalizeForFingerprint(String(exception || '') + '\n' + head);
+  return crypto.createHash('sha256').update(normalized).digest('hex').slice(0, 16);
 }
 
 async function gh(token, path, init) {

@@ -6,7 +6,17 @@
 
 const crypto = require('crypto');
 
-const REPO = 'ahmedio3/wacher';
+const REPOS = {
+  'com.aria.stream': 'ahmedio3/wacher',
+  'com.aria.stream.anime': 'ahmedio3/aria-anime'
+};
+const DEFAULT_REPO = 'ahmedio3/wacher';
+
+// The anime app posts to this same endpoint; its package name is what tells
+// the two apps apart, so its crashes land in its own repo instead of wacher.
+function repoFor(packageName) {
+  return REPOS[String(packageName || '').trim()] || DEFAULT_REPO;
+}
 const MAX_BYTES = 64 * 1024;
 const META_MARK = 'crash-meta:';
 const REPEAT_MARK = '<!-- crash-repeat -->';
@@ -83,6 +93,7 @@ function issueBody(meta) {
     '',
     '| | |',
     '|---|---|',
+    '| التطبيق | ' + oneLine(meta.packageName, 60) + ' |',
     '| الإصدار | ' + oneLine(meta.appVersion, 40) + ' (' + oneLine(meta.versionCode, 20) + ') |',
     '| الجهاز | ' + oneLine(meta.device, 120) + ' |',
     '| أندرويد | ' + oneLine(meta.android, 60) + ' |',
@@ -199,6 +210,7 @@ module.exports = async function handler(req, res) {
     // The screen the user was on, e.g. "stats" or "detail/123/tv". Older
     // builds send nothing here, which is fine: it shows as "—".
     route: payload.route,
+    packageName: payload.packageName,
     exception: payload.exception,
     stack: payload.stack,
     message: payload.message
@@ -207,20 +219,21 @@ module.exports = async function handler(req, res) {
     return send(res, 400, { ok: false, error: 'missing_exception_and_message' });
   }
 
-  const fp = fingerprint(crash.exception, crash.stack);
+  const repo = repoFor(crash.packageName);
+  const fp = fingerprint(String(crash.packageName || '') + ' ' + crash.exception, crash.stack);
 
   // Same crash already open? Record the repeat there instead of a duplicate.
   // The open-issue list is checked first because the search index lags behind
   // a just-created issue; search then covers older issues beyond that page.
   let issue = null;
-  const open = await gh(token, '/repos/' + REPO + '/issues?state=open&per_page=100&sort=created&direction=desc');
+  const open = await gh(token, '/repos/' + repo + '/issues?state=open&per_page=100&sort=created&direction=desc');
   if (open.ok && Array.isArray(open.data)) {
     issue = open.data.find((it) => !it.pull_request &&
       (String(it.body || '').indexOf(META_MARK + ' ') !== -1 && parseMeta(it.body) && parseMeta(it.body).fp === fp)) || null;
   }
   if (!issue) {
     const search = await gh(token, '/search/issues?per_page=5&q=' +
-      encodeURIComponent('repo:' + REPO + ' is:issue is:open in:body "' + META_MARK + '" "' + fp + '"'));
+      encodeURIComponent('repo:' + repo + ' is:issue is:open in:body "' + META_MARK + '" "' + fp + '"'));
     if (search.ok && search.data && Array.isArray(search.data.items) && search.data.items.length) {
       issue = search.data.items[0];
     }
@@ -228,7 +241,7 @@ module.exports = async function handler(req, res) {
 
   if (issue) {
     const meta = parseMeta(issue.body) || {};
-    const comments = await gh(token, '/repos/' + REPO + '/issues/' + issue.number + '/comments?per_page=100');
+    const comments = await gh(token, '/repos/' + repo + '/issues/' + issue.number + '/comments?per_page=100');
     const list = comments.ok && Array.isArray(comments.data) ? comments.data : [];
     const repeats = list.filter((c) => String(c.body || '').indexOf(REPEAT_MARK) !== -1);
     const writes = Number(meta.writes || 0);
@@ -254,7 +267,7 @@ module.exports = async function handler(req, res) {
     const commentWanted = repeats.length < MAX_COMMENTS;
 
     if (commentWanted) {
-      const posted = await gh(token, '/repos/' + REPO + '/issues/' + issue.number + '/comments', {
+      const posted = await gh(token, '/repos/' + repo + '/issues/' + issue.number + '/comments', {
         method: 'POST',
         body: JSON.stringify({ body: repeatBody(crash, nextCount, keyless) })
       });
@@ -274,11 +287,12 @@ module.exports = async function handler(req, res) {
       android: crash.android,
       thread: crash.thread,
       route: crash.route,
+      packageName: crash.packageName,
       exception: crash.exception,
       stack: crash.stack,
       message: crash.message
     });
-    const bump = await gh(token, '/repos/' + REPO + '/issues/' + issue.number, {
+    const bump = await gh(token, '/repos/' + repo + '/issues/' + issue.number, {
       method: 'PATCH',
       body: JSON.stringify({ body: issueBody(nextMeta) })
     });
@@ -310,18 +324,19 @@ module.exports = async function handler(req, res) {
     android: crash.android,
     thread: crash.thread,
     route: crash.route,
+    packageName: crash.packageName,
     exception: crash.exception,
     stack: crash.stack,
     message: crash.message
   };
   const labels = [severity === 'non-fatal' ? 'non-fatal' : 'crash'];
-  let created = await gh(token, '/repos/' + REPO + '/issues', {
+  let created = await gh(token, '/repos/' + repo + '/issues', {
     method: 'POST',
     body: JSON.stringify({ title: title.slice(0, 200), body: issueBody(meta), labels: labels })
   });
   if (!created.ok && created.status === 422) {
     // Label missing in the repo: still record the crash, just without it.
-    created = await gh(token, '/repos/' + REPO + '/issues', {
+    created = await gh(token, '/repos/' + repo + '/issues', {
       method: 'POST',
       body: JSON.stringify({ title: title.slice(0, 200), body: issueBody(meta) })
     });
